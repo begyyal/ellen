@@ -1,0 +1,92 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Badge, TextInput } from "flowbite-react";
+import { MaybePromise, UType } from "xjs-common";
+import { RxCross1 } from "react-icons/rx";
+
+export default function TagSelector({ disable, selectOnly, selectedTags, setSelectedTags, search }: {
+    disable?: boolean,
+    selectOnly?: boolean,
+    selectedTags: string[],
+    setSelectedTags: (v: string[]) => void,
+    search?: () => MaybePromise<void>
+}) {
+    const [tagOptions, setTagOptions] = useState<string[]>([]);
+    const [value, setValue] = useState("");
+    const [isListOpen, setIsListOpen] = useState(false);
+    const [selectedIndex, setSelectedIndex] = useState<number>();
+    const filtered = tagOptions.filter((option) =>
+        option.toLowerCase().includes(value.toLowerCase()));
+    useEffect(() => {
+        fetch("api/search/tags").then(async r => {
+            const a = await r.json();
+            setTagOptions(a);
+        }).catch(e => alert(e));
+    }, []);
+    const selectTag = (t: string) => {
+        setTagOptions(tagOptions.filter(t2 => t2 != t));
+        setSelectedTags([...selectedTags, t]);
+        setValue("");
+        setIsListOpen(false);
+        setSelectedIndex(undefined);
+    };
+    const keyDownOnInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "ArrowDown")
+            setSelectedIndex(UType.isNumber(selectedIndex) ? Math.min(selectedIndex + 1, filtered.length - 1) : 0);
+        if (e.key === "ArrowUp" && UType.isNumber(selectedIndex))
+            setSelectedIndex(Math.max(selectedIndex - 1, 0));
+        if (e.key === "Enter") {
+            if (UType.isNumber(selectedIndex)) selectTag(tagOptions.find((_, i) => i === selectedIndex)!);
+            if (!selectOnly && value) selectTag(value);
+            if (selectOnly && !value && search) search();
+        }
+    };
+    return (
+        <div className={`p-2 justify-center gap-x-2 ${selectOnly ? "flex" : "grid grid-rows-2 h-28"}`}>
+            <div className="flex justify-center items-center">
+                <div className="relative w-48">
+                    <TextInput
+                        value={value}
+                        placeholder={selectOnly ? "Select tags..." : "Select or input tags..."}
+                        onChange={(e) => {
+                            setValue(e.target.value);
+                            setIsListOpen(true);
+                        }}
+                        onFocus={() => setIsListOpen(true)}
+                        onKeyDown={keyDownOnInput}
+                        disabled={disable} />
+                    {isListOpen && value && filtered.length > 0 && (
+                        <ul className="absolute z-1000 mt-1 w-full rounded-lg
+                       border border-gray-200 bg-white py-1
+                       shadow-lg dark:border-gray-600
+                       dark:bg-gray-700">
+                            {filtered.map((option, i) => (
+                                <li key={option}>
+                                    <button
+                                        type="button"
+                                        className={`
+                                        w-full px-4 py-2 text-left text-sm
+                                        text-gray-900 hover:bg-gray-100
+                                        dark:text-white dark:hover:bg-gray-600 
+                                        ${i === selectedIndex ? "bg-gray-100" : ""}`}
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => selectTag(option)}>
+                                        {option}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            </div>
+            <div className="flex gap-2 items-center">
+                {selectedTags.map(t => (<Badge onClick={() => {
+                    if (!disable) {
+                        setSelectedTags(selectedTags.filter(t2 => t2 != t));
+                        setTagOptions([...tagOptions, t]);
+                    }
+                }} icon={RxCross1} size="sm" key={`ts-${t}`} className={disable ? "opacity-50 pointer-events-none" : ""}>{t}</Badge>))}
+            </div>
+        </div>);
+}

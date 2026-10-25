@@ -1,0 +1,94 @@
+import { DatabaseSync } from "node:sqlite";
+import { joinPath, UFile } from "xjs-node";
+import { FileEntry } from "@/obj/file-entry";
+import { Array2, IdName } from "xjs-common";
+
+export class RecordStorage {
+    private constructor(
+        private readonly _db: DatabaseSync) { }
+    static async newi(): Promise<RecordStorage> {
+        const dbPath = joinPath(elnc.dir.data, "main.db");
+        const alreadyExists = UFile.exists(dbPath);
+        const db = new DatabaseSync(dbPath);
+        // todo: migration...
+        if (!alreadyExists) db.exec(await UFile.read([elnc.dir.config, "schema.sql"], "utf-8"));
+        return new this(db);
+    }
+    beggin(): void {
+        this._db.exec("begin immediate;");
+    }
+    commit(): void {
+        this._db.exec("commit;");
+    }
+    rollback(): void {
+        this._db.exec("rollback;");
+    }
+    insertFiles(entries: FileEntry[]): FileEntry[] {
+        if (entries.length === 0) return [];
+        const q = `insert into files(name, hash, type, creationTime, updateTime) values${entries.map(_ => "(?, ?, ?, ?, ?)").join(",")} returning id, name;`;
+        const stmt = this._db.prepare(q);
+        const results = stmt.all(...entries.flatMap(e => [e.name, e.hash, e.type, e.creationTime!, e.updateTime!])) as IdName[];
+        const name2id = Array2.map(results, e => e.name, { accumulate: false });
+        entries.forEach(e => e.id = name2id.get(e.name)?.id!);
+        return entries;
+    }
+    selectFileEntries({ tags = [], noTags }: { tags?: string[], noTags?: boolean }): FileEntry[] {
+        const selectAll = !noTags && (!tags || tags.length === 0);
+        const qWhere = selectAll ? "" : `where ${noTags ? `t.id is null` : this.generateWhereIn("t.name", tags)}`;
+        const q = `
+            select f.*, json_group_array(t.name) as tags
+            from files as f 
+            left join file2tag as ft on f.id = ft.file_id 
+            left join tags as t on t.id = ft.tag_id
+            ${qWhere} group by f.id;`;
+        return this._db.prepare(q).all(...tags)
+            .map(r => ({ ...r, tags: (JSON.parse(r.tags as string) as string[])?.filter(t => t) })) as FileEntry[];
+    }
+    saveFileEntry(entry: FileEntry): void {
+        this.beggin();
+        try {
+            let q = `update files 
+                set name = '${entry.name}',
+                    type = '${entry.type}',
+                    ${entry.creationTime ? `creationTime = ${entry.creationTime},` : ""}
+                    ${entry.updateTime ? `updateTime = ${entry.updateTime},` : ""}
+                    hash = '${entry.hash}'
+                where id = ${entry.id};`;
+            this._db.exec(q);
+            if (entry.tags && entry.tags.filter(t => t?.trim()).length > 0) {
+                const tagname2id = Array2.map(this.insertTags(entry.tags), e => e.name, { accumulate: false });
+                q = `delete from file2tag where file_id = ${entry.id};`
+                this._db.exec(q);
+                q = `insert into file2tag (file_id, tag_id) values${entry.tags.map(t => `(${entry.id},${tagname2id.get(t)!.id})`).join(",")};`
+                this._db.exec(q);
+            }
+            this.commit();
+        } catch (e) {
+            elnc.error(e);
+            this.rollback();
+        }
+    }
+    checkFileHashExistence(hashes: string[]): string[] {
+        if (hashes.length === 0) return [];
+        return this._db.prepare(`select hash from files where ${this.generateWhereIn("hash", hashes)};`).all(...hashes).map(e => e.hash as string);
+    }
+    insertTags(names: string[]): IdName[] {
+        const _names = names.filter(n => n?.trim());
+        if (_names.length === 0) return [];
+        this._db.prepare(`insert into tags(name) values${_names.map(_ => "(?)").join(",")} on conflict do nothing;`).run(..._names);
+        const stmt = this._db.prepare(`select id,name from tags where ${this.generateWhereIn("name", _names)};`);
+        return stmt.all(..._names) as IdName[];
+    }
+    selectTags(ids?: number[]): IdName[] {
+        const qWhere = ids ? `where ${this.generateWhereIn("id", ids)}` : "";
+        const q = `select * from tags ${qWhere};`;
+        return this._db.prepare(q).all(...(ids ?? []).map(id => id.toString())) as IdName[];
+    }
+    insertFile2tag(rels: { fileId: number, tagId: number }[]): void {
+        if (rels.length === 0) return;
+        this._db.prepare(`insert into file2tag(file_id, tag_id) values${rels.map(_ => "(?, ?)").join(",")};`).run(...rels.flatMap(r => [r.fileId, r.tagId]));
+    }
+    private generateWhereIn(colName: string, collection: any[]): string {
+        return `${colName} in (${collection.map(_ => "?").join(",")})`;
+    }
+}

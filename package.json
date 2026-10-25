@@ -1,0 +1,37 @@
+{
+  "name": "ellen",
+  "version": "0.1.0",
+  "author": "begyyal",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "dev": "sh ./script/start.sh dev",
+    "start": "sh ./script/start.sh",
+    "build": "next build",
+    "clear": "tsx ./script/clear-data.ts"
+  },
+  "dependencies": {
+    "@mdxeditor/editor": "^4.2.3",
+    "flowbite-react": "^0.12.17",
+    "next": "16.3.4",
+    "pg": "^8.23.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "^5.7.0",
+    "tslog": "^5.2.0",
+    "xjs-common": "^14.6.3",
+    "xjs-node": "^3.3.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "browserslist": [
+    "defaults",
+    "ios >= 15"
+  ]
+}
