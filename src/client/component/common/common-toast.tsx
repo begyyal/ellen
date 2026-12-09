@@ -2,6 +2,7 @@
 "use client";
 
 import { Toast, ToastToggle } from "flowbite-react";
+import { ReactNode } from "react";
 import { HiCheck, HiExclamation, HiX } from "react-icons/hi";
 
 export type ToastType = "success" | "failure" | "warning"
@@ -10,7 +11,7 @@ export function CommonToast({ isOpen, setIsOpen, type: state, message }: {
     setIsOpen: (v: boolean) => void,
     type: ToastType,
     message: string
-}) {
+}): ReactNode {
     return (<>{isOpen && (
         <Toast className="outline outline-gray-300 fixed bottom-5 left-5 z-50">
             {

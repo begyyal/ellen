@@ -32,8 +32,13 @@ export class RecordStorage {
         entries.forEach(e => e.id = name2id.get(e.name)?.id!);
         return entries;
     }
+    selectFiles({ ids = [] }: { ids: number[] }): Omit<FileEntry, "tags">[] {
+        if (ids.length === 0) return [];
+        const q = `select * from files where ${this.generateWhereIn("id", ids)};`;
+        return this._db.prepare(q).all(...ids) as any as Omit<FileEntry, "tags">[];
+    }
     selectFileEntries({ tags = [], noTags }: { tags?: string[], noTags?: boolean }): FileEntry[] {
-        const selectAll = !noTags && (!tags || tags.length === 0);
+        const selectAll = !noTags && tags.length === 0;
         const qWhere = selectAll ? "" : `where ${noTags ? `t.id is null` : this.generateWhereIn("t.name", tags)}`;
         const q = `
             select f.*, json_group_array(t.name) as tags
@@ -41,7 +46,7 @@ export class RecordStorage {
             left join file2tag as ft on f.id = ft.file_id 
             left join tags as t on t.id = ft.tag_id
             ${qWhere} group by f.id;`;
-        return this._db.prepare(q).all(...tags)
+        return this._db.prepare(q).all(...(noTags ? [] : tags))
             .map(r => ({ ...r, tags: (JSON.parse(r.tags as string) as string[])?.filter(t => t) })) as FileEntry[];
     }
     saveFileEntry(entry: FileEntry): void {

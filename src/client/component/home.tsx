@@ -6,7 +6,7 @@ import { CiImageOn, CiMenuBurger, CiSearch } from "react-icons/ci";
 import FileLoader from "@/client/component/file-loader";
 import { FileEntry } from "@/obj/file-entry";
 
-export default function Home({ children }: { children: ReactNode }) {
+export default function Home({ children }: { children: ReactNode }): ReactNode {
   const [isOpen, setIsOpen] = useState(false);
   const [view, setView] = useState<"organize" | "summary">("summary");
   const [fileEntries, setFileEntries] = useState<FileEntry[]>([]);
@@ -19,15 +19,14 @@ export default function Home({ children }: { children: ReactNode }) {
     return () => mediaQuery.removeEventListener("change", listener);
   }, []);
   return (<>
-    <header className="sticky md:hidden bg-gray-300 flex">
+    <header className="sticky md:hidden flex">
       <button type="button" onClick={() => setIsOpen(true)} className="m-2">
         <span className="sr-only">Open sidebar</span>
         <CiMenuBurger></CiMenuBurger>
       </button>
-      <div className="flex align-center">Mobile Header</div>
     </header>
-    <Drawer open={isOpen} onClose={handleClose} className="md:hidden">
-      <DrawerHeader title="Drawer" />
+    <Drawer open={isOpen} onClose={handleClose} className="md:hidden w-48">
+      <DrawerHeader />
       <DrawerItems>
         <Sidebar>
           <SidebarItems className="h-full w-48">

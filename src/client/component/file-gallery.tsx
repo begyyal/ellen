@@ -1,0 +1,75 @@
+"use client";
+
+import { Dispatch, ReactNode, SetStateAction, useState } from "react";
+import { Badge } from "flowbite-react";
+import { RequestHelper } from "../func/request-helper";
+import { FileEntry } from "@/obj/file-entry";
+import FileEditingDialog from "./file-editing-dialog";
+import { ToastState } from "@/obj/state/toast-state";
+import ImagePreview from "./image-preview";
+import { resolveFileSrc } from "../func/u";
+
+export default function FileGallery({ entries = [], setEntries, setToastState }: {
+    entries?: FileEntry[],
+    setEntries: (entries: FileEntry[]) => void,
+    setToastState: Dispatch<SetStateAction<ToastState>>
+}): ReactNode {
+    const [focusedEntry, setFocusedEntry] = useState<FileEntry>();
+    const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
+    const [isImagePreviesOpen, setIsImagePreviewOpen] = useState(false);
+    const setEntry = (entry: FileEntry) =>
+        setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
+    const saveEntry = () => {
+        const _entry = focusedEntry!;
+        RequestHelper.put("file/meta", JSON.stringify(_entry))
+            .then(() => setEntries(entries.map(e => e.id === _entry.id ? _entry : e)))
+            .catch(() => setToastState(prev => ({
+                ...prev,
+                type: "failure",
+                message: "failed to save the metadata of the file.",
+                isOpen: true
+            })));
+    };
+    const clickOnEntry = (event: React.MouseEvent<HTMLImageElement, MouseEvent>, e: FileEntry) => {
+        if (event.ctrlKey || event.metaKey) {
+            e.selected = !e.selected;
+            setEntry(e);
+        } else {
+            setFocusedEntry(e);
+            setIsImagePreviewOpen(true);
+        }
+    };
+    return (<>
+        <div className="grid grid-cols-3 md:grid-cols-5 gap-1">{
+            !entries ? <p>now loading...</p>
+                : entries.length === 0 ? <></>
+                    : entries.map(r => (<div className="aspect-2/3" key={r.hash}>
+                        <img
+                            className={`h-2/3 w-full object-contain ${r.selected ? "border-solid border-3 border-blue-500" : ""}`}
+                            src={resolveFileSrc(r)}
+                            onClick={event => clickOnEntry(event, r)} ></img>
+                        <div className="mt-2 grid gap-1">
+                            <div
+                                className="cursor-pointer text-blue-600 underline hover:text-blue-800"
+                                onClick={() => {
+                                    setFocusedEntry(r);
+                                    setIsMetaEditDialogOpen(true);
+                                }}>{r.name}</div>
+                            {r.tags && r.tags.length > 0
+                                ? <div className="flex justify-center gap-2 flex-wrap">{r.tags.map(t => (<Badge key={`fp-${t}`}>{t}</Badge>))}</div>
+                                : <></>}
+                        </div>
+                    </div>))
+        }</div>
+        <FileEditingDialog
+            isOpen={isMetaEditDialogOpen}
+            setIsOpen={setIsMetaEditDialogOpen}
+            entry={focusedEntry}
+            setEntry={setEntry}
+            onClose={saveEntry} />
+        <ImagePreview
+            isOpen={isImagePreviesOpen}
+            setIsOpen={setIsImagePreviewOpen}
+            entry={focusedEntry} />
+    </>);
+}

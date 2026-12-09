@@ -1,6 +1,7 @@
 import { Button, Modal, ModalBody, ModalFooter, ModalHeader, TextInput } from "flowbite-react";
 import TagSelector from "./tag-selector";
 import { FileEntry } from "@/obj/file-entry";
+import { ReactNode } from "react";
 
 export default function FileEditingDialog({ isOpen, setIsOpen, entry, setEntry, onClose }: {
     isOpen: boolean,
@@ -8,7 +9,7 @@ export default function FileEditingDialog({ isOpen, setIsOpen, entry, setEntry, 
     entry?: FileEntry,
     setEntry: (e: FileEntry) => void,
     onClose?: () => void
-}) {
+}): ReactNode {
     if (!entry) return (<></>);
     const _onClose = () => {
         setIsOpen(false);
@@ -16,7 +17,7 @@ export default function FileEditingDialog({ isOpen, setIsOpen, entry, setEntry, 
     };
     return (<Modal show={isOpen} onClose={_onClose}>
         <ModalHeader className="border-gray-200" > Properties </ModalHeader>
-        <ModalBody className="text-center !overflow-visible p-4 pb-2" >
+        <ModalBody className="grid gap-y-1 text-center !overflow-visible p-4 pb-2" >
             <TextInput
                 id="name" type="text"
                 defaultValue={entry.name}

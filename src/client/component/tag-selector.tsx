@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Badge, TextInput } from "flowbite-react";
 import { MaybePromise, UType } from "xjs-common";
 import { RxCross1 } from "react-icons/rx";
@@ -11,7 +11,7 @@ export default function TagSelector({ disable, selectOnly, selectedTags, setSele
     selectedTags: string[],
     setSelectedTags: (v: string[]) => void,
     search?: () => MaybePromise<void>
-}) {
+}): ReactNode {
     const [tagOptions, setTagOptions] = useState<string[]>([]);
     const [value, setValue] = useState("");
     const [isListOpen, setIsListOpen] = useState(false);
@@ -43,7 +43,7 @@ export default function TagSelector({ disable, selectOnly, selectedTags, setSele
         }
     };
     return (
-        <div className={`p-2 justify-center gap-x-2 ${selectOnly ? "flex" : "grid grid-rows-2 h-28"}`}>
+        <div className={`justify-center gap-x-2 ${selectOnly ? "flex" : "grid grid-rows-2 h-28"}`}>
             <div className="flex justify-center items-center">
                 <div className="relative w-48">
                     <TextInput

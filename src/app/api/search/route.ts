@@ -1,10 +1,9 @@
-
-import { SearchResult } from "@/obj/search-result";
+import { FileEntry } from "@/obj/file-entry";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(req: NextRequest): Promise<NextResponse<SearchResult[]>> {
+export async function GET(req: NextRequest): Promise<NextResponse<FileEntry[]>> {
     const params = req.nextUrl.searchParams;
-    const results = await ellen.searchEngine
-        .exe({ tags: params.getAll("tags") ?? [], noTags: !!params.get("noTags") });
+    const results = ellen.recordStorage.selectFileEntries
+        ({ tags: params.getAll("tags") ?? [], noTags: !!params.get("noTags") });
     return NextResponse.json(results);
 }

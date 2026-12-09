@@ -1,22 +1,21 @@
 "use client";
 
 import { FileEntry } from "@/obj/file-entry";
-import { Badge, Button } from "flowbite-react";
-import { ChangeEvent, useState } from "react";
+import { Button } from "flowbite-react";
+import { ChangeEvent, ReactNode, useState } from "react";
 import { Array2, MaybeArray, UArray } from "xjs-common";
-import CommonDialog from "./common/common-dialog";
-import { CommonToast, ToastType } from "./common/common-toast";
+import { CommonToast } from "./common/common-toast";
 import { RequestHelper } from "../func/request-helper";
 import { sha256 } from "../func/u";
-import FileEditingDialog from "./file-editing-dialog";
 import { ToastState } from "@/obj/state/toast-state";
+import FileGallery from "./file-gallery";
+import CommonDialog from "./common/common-dialog";
 
 export default function FileLoader({ entries, setEntries }: {
   entries: FileEntry[],
   setEntries: (entries: FileEntry[]) => void
-}) {
+}): ReactNode {
   const [isUploading, setIsUploading] = useState(false);
-  const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
   const [dialogState, setDialogState] = useState<{
     isOpen: boolean,
     title: string,
@@ -48,16 +47,6 @@ export default function FileLoader({ entries, setEntries }: {
       }));
     setEntries(entries);
   };
-  const keyDownOnEntries = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
-      e.preventDefault();
-      const destState = !entries.every(e => e.selected);
-      setEntries(entries.map(e => { e.selected = destState; return e; }));
-    }
-  };
-  const [editedEntry, setEditedEntry] = useState<FileEntry>();
-  const setEntry = (entry: FileEntry) =>
-    setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
   const clickOnUpload = async () => {
     const _entries = entries.filter(e => e.selected);
     setDialogState(prev => ({
@@ -152,50 +141,18 @@ export default function FileLoader({ entries, setEntries }: {
         </div>
         <Button onClick={clickOnUpload} disabled={isUploading || entries.filter(e => e.selected).length === 0}>{isUploading ? "Processing..." : "Upload"}</Button>
       </div>
-      <div
-        tabIndex={0}
-        className="grid grid-cols-3 gap-1 md:grid-cols-5"
-        onKeyDown={keyDownOnEntries}>{
-          entries.map(e => (<div className="aspect-2/3" key={e.hash}>
-            <img
-              className={`h-2/3 w-full object-contain ${e.selected ? "border-solid border-3 border-blue-500" : ""}`}
-              src={URL.createObjectURL(e.file!)}
-              onClick={() => {
-                e.selected = !e.selected;
-                setEntry(e);
-              }} />
-            <div className="mt-2 grid gap-1">
-              <div
-                className="cursor-pointer text-blue-600 underline hover:text-blue-800"
-                onClick={() => {
-                  setEditedEntry(e);
-                  setIsMetaEditDialogOpen(true);
-                }}
-              >{e.name}</div>
-              {e.tags && e.tags.length > 0
-                ? <div className="flex justify-center gap-2 flex-wrap">{e.tags.map(t => (<Badge key={`fp-${t}`}>{t}</Badge>))}</div>
-                : <></>}
-            </div>
-          </div>))
-        }
-      </div>
+      <FileGallery entries={entries} setEntries={setEntries} setToastState={setToastState} />
+      <CommonToast
+        isOpen={toastState.isOpen}
+        setIsOpen={v => setToastState(prev => ({ ...prev, isOpen: v }))}
+        type={toastState.type}
+        message={toastState.message} />
       <CommonDialog
         isOpen={dialogState.isOpen}
         setIsOpen={v => setDialogState(prev => ({ ...prev, isOpen: v }))}
         title={dialogState.title}
         messages={dialogState.messages}
         cbConfirmOk={dialogState.confirmEnabled ? dialogState.cbConfirmOk : undefined} />
-      <CommonToast
-        isOpen={toastState.isOpen}
-        setIsOpen={v => setToastState(prev => ({ ...prev, isOpen: v }))}
-        type={toastState.type}
-        message={toastState.message} />
-      <FileEditingDialog
-        isOpen={isMetaEditDialogOpen}
-        setIsOpen={setIsMetaEditDialogOpen}
-        entry={editedEntry}
-        setEntry={setEntry}>
-      </FileEditingDialog>
     </div>
   );
 }
