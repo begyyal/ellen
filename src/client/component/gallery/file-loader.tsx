@@ -3,26 +3,21 @@
 import { FileEntry } from "@/obj/file-entry";
 import { Button } from "flowbite-react";
 import { ChangeEvent, ReactNode, useState } from "react";
-import { Array2, MaybeArray, UArray } from "xjs-common";
-import { CommonToast } from "./common/common-toast";
-import { RequestHelper } from "../func/request-helper";
-import { sha256 } from "../func/u";
+import { Array2, UArray } from "xjs-common";
+import { CommonToast } from "../common/common-toast";
+import { RequestHelper } from "../../func/request-helper";
+import { sha256 } from "../../func/u";
 import { ToastState } from "@/obj/state/toast-state";
 import FileGallery from "./file-gallery";
-import CommonDialog from "./common/common-dialog";
+import CommonDialog from "../common/common-dialog";
+import { DialogState } from "@/obj/state/dialog-state";
 
 export default function FileLoader({ entries, setEntries }: {
   entries: FileEntry[],
   setEntries: (entries: FileEntry[]) => void
 }): ReactNode {
   const [isUploading, setIsUploading] = useState(false);
-  const [dialogState, setDialogState] = useState<{
-    isOpen: boolean,
-    title: string,
-    messages: MaybeArray<string>,
-    confirmEnabled: boolean,
-    cbConfirmOk?: () => void
-  }>({ isOpen: false, title: "", messages: "", confirmEnabled: false });
+  const [dialogState, setDialogState] = useState<DialogState>({ isOpen: false, title: "", messages: "", confirmEnabled: false });
   const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
   const onFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const entries: FileEntry[] = await Promise.all(Array.from(e.currentTarget.files ?? [])

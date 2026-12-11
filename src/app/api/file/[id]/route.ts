@@ -18,3 +18,16 @@ export async function GET(
         return NextResponse.json({ error: 'file not found or inaccessible.' }, { status: 404 });
     }
 }
+export async function DELETE(
+    _request: NextRequest,
+    { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+    const { id } = await params;
+    if (Number.isNaN(id)) return NextResponse.json({ msg: "no file was found." }, { status: 404 });
+    try {
+        ellen.recordStorage.deleteFiles({ ids: [Number(id)] });
+        return new NextResponse(null, { status: 204 });
+    } catch (e) {
+        elnc.error(e);
+        return NextResponse.json({ error: 'failed to delete the file.' }, { status: 500 });
+    }
+}

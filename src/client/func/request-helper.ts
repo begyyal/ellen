@@ -12,6 +12,9 @@ export namespace RequestHelper {
     export async function put<RES = void>(reqPath: string, body?: BodyInit | null): Promise<RES> {
         return await request(HttpMethod.Put, reqPath, body);
     }
+    export async function del(reqPath: string, body?: BodyInit | null): Promise<void> {
+        await request(HttpMethod.Delete, reqPath, body);
+    }
     async function request<RES = any>(method: HttpMethod, reqPath: string, body?: BodyInit | null): Promise<RES> {
         const res = await fetch(`/api/${reqPath.replace(/^(\/)\1*/, "")}`, { method, body });
         if (!res.ok) throw new Error(`accepted a status code ${res.status}.`);

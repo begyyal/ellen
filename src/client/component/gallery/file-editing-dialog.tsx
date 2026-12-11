@@ -1,16 +1,13 @@
 import { Button, Modal, ModalBody, ModalFooter, ModalHeader, TextInput } from "flowbite-react";
-import TagSelector from "./tag-selector";
+import TagSelector from "../tag-selector";
 import { FileEntry } from "@/obj/file-entry";
 import { ReactNode } from "react";
+import { EditingDialogState } from "@/obj/state/editing-dialog-state";
 
-export default function FileEditingDialog({ isOpen, setIsOpen, entry, setEntry, onClose }: {
-    isOpen: boolean,
-    setIsOpen: (v: boolean) => void,
-    entry?: FileEntry,
-    setEntry: (e: FileEntry) => void,
-    onClose?: () => void
-}): ReactNode {
-    if (!entry) return (<></>);
+export default function FileEditingDialog({ isOpen, setIsOpen, target, setTarget, onClose }:
+    EditingDialogState<FileEntry> & Required<{ setTarget: (e: FileEntry) => void }>
+): ReactNode {
+    if (!target) return (<></>);
     const _onClose = () => {
         setIsOpen(false);
         onClose?.();
@@ -20,17 +17,17 @@ export default function FileEditingDialog({ isOpen, setIsOpen, entry, setEntry, 
         <ModalBody className="grid gap-y-1 text-center !overflow-visible p-4 pb-2" >
             <TextInput
                 id="name" type="text"
-                defaultValue={entry.name}
+                defaultValue={target.name}
                 onChange={(event) => {
-                    entry!.name = event.target.value;
-                    setEntry(entry);
+                    target!.name = event.target.value;
+                    setTarget(target);
                 }}
                 required />
             <TagSelector
-                selectedTags={entry.tags ?? []}
+                selectedTags={target.tags ?? []}
                 setSelectedTags={tags => {
-                    entry.tags = tags;
-                    setEntry(entry);
+                    target.tags = tags;
+                    setTarget(target);
                 }} />
         </ModalBody>
         <ModalFooter className="justify-end" >

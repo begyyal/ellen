@@ -2,12 +2,14 @@
 
 import { Dispatch, ReactNode, SetStateAction, useState } from "react";
 import { Badge } from "flowbite-react";
-import { RequestHelper } from "../func/request-helper";
+import { RequestHelper } from "../../func/request-helper";
 import { FileEntry } from "@/obj/file-entry";
 import FileEditingDialog from "./file-editing-dialog";
 import { ToastState } from "@/obj/state/toast-state";
-import ImagePreview from "./image-preview";
-import { resolveFileSrc } from "../func/u";
+import ImagePreview from "../image-preview";
+import { resolveFileSrc } from "../../func/u";
+import { ContextMenuState } from "@/obj/state/context-menu-state";
+import { FileGalleryContextMenu } from "./file-gallery-context-menu";
 
 export default function FileGallery({ entries = [], setEntries, setToastState }: {
     entries?: FileEntry[],
@@ -17,6 +19,7 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
     const [focusedEntry, setFocusedEntry] = useState<FileEntry>();
     const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
     const [isImagePreviesOpen, setIsImagePreviewOpen] = useState(false);
+    const [contextMenuState, setContextMenuState] = useState<ContextMenuState>({ isOpen: false });
     const setEntry = (entry: FileEntry) =>
         setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
     const saveEntry = () => {
@@ -39,6 +42,10 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
             setIsImagePreviewOpen(true);
         }
     };
+    const handleContextMenu = (e: React.MouseEvent) => {
+        e.preventDefault();
+        setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY });
+    };
     return (<>
         <div className="grid grid-cols-3 md:grid-cols-5 gap-1">{
             !entries ? <p>now loading...</p>
@@ -47,7 +54,8 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
                         <img
                             className={`h-2/3 w-full object-contain ${r.selected ? "border-solid border-3 border-blue-500" : ""}`}
                             src={resolveFileSrc(r)}
-                            onClick={event => clickOnEntry(event, r)} ></img>
+                            onClick={event => clickOnEntry(event, r)}
+                            onContextMenu={handleContextMenu} ></img>
                         <div className="mt-2 grid gap-1">
                             <div
                                 className="cursor-pointer text-blue-600 underline hover:text-blue-800"
@@ -64,12 +72,17 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
         <FileEditingDialog
             isOpen={isMetaEditDialogOpen}
             setIsOpen={setIsMetaEditDialogOpen}
-            entry={focusedEntry}
-            setEntry={setEntry}
+            target={focusedEntry}
+            setTarget={setEntry}
             onClose={saveEntry} />
         <ImagePreview
             isOpen={isImagePreviesOpen}
             setIsOpen={setIsImagePreviewOpen}
             entry={focusedEntry} />
+        <FileGalleryContextMenu
+            state={contextMenuState}
+            setIsOpen={v => setContextMenuState(prev => ({ ...prev, isOpen: v }))}
+            entries={entries}
+            setEntries={setEntries} />
     </>);
 }

@@ -1,14 +1,10 @@
+import { DialogState } from "@/obj/state/dialog-state";
 import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "flowbite-react";
 import { ReactNode } from "react";
-import { MaybeArray, UType } from "xjs-common";
+import { UType } from "xjs-common";
 
-export default function CommonDialog({ isOpen, setIsOpen, title, messages, cbConfirmOk }: {
-    isOpen: boolean,
-    setIsOpen: (v: boolean) => void,
-    title?: string,
-    messages: MaybeArray<string>,
-    cbConfirmOk?: () => void
-}): ReactNode {
+export default function CommonDialog({ isOpen, setIsOpen, title, messages, cbConfirmOk }:
+    DialogState & { setIsOpen: (v: boolean) => void }): ReactNode {
     return (
         <Modal show={isOpen} onClose={() => setIsOpen(false)}>
             {title

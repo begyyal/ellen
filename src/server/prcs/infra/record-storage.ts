@@ -37,6 +37,11 @@ export class RecordStorage {
         const q = `select * from files where ${this.generateWhereIn("id", ids)};`;
         return this._db.prepare(q).all(...ids) as any as Omit<FileEntry, "tags">[];
     }
+    deleteFiles({ ids = [] }: { ids: number[] }): void {
+        if (ids.length === 0) return;
+        const q = `delete from files where ${this.generateWhereIn("id", ids)};`;
+        this._db.exec(q);
+    }
     selectFileEntries({ tags = [], noTags }: { tags?: string[], noTags?: boolean }): FileEntry[] {
         const selectAll = !noTags && tags.length === 0;
         const qWhere = selectAll ? "" : `where ${noTags ? `t.id is null` : this.generateWhereIn("t.name", tags)}`;

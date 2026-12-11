@@ -3,7 +3,7 @@
 import { Drawer, DrawerHeader, DrawerItems, Sidebar, SidebarItem, SidebarItemGroup, SidebarItems } from "flowbite-react";
 import { ReactNode, useEffect, useState } from "react";
 import { CiImageOn, CiMenuBurger, CiSearch } from "react-icons/ci";
-import FileLoader from "@/client/component/file-loader";
+import FileLoader from "@/client/component/gallery/file-loader";
 import { FileEntry } from "@/obj/file-entry";
 
 export default function Home({ children }: { children: ReactNode }): ReactNode {

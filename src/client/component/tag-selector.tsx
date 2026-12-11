@@ -5,12 +5,14 @@ import { Badge, TextInput } from "flowbite-react";
 import { MaybePromise, UType } from "xjs-common";
 import { RxCross1 } from "react-icons/rx";
 
-export default function TagSelector({ disable, selectOnly, selectedTags, setSelectedTags, search }: {
+export default function TagSelector({ disable, selectOnly, selectedTags, setSelectedTags, search, dispOneRow, label }: {
     disable?: boolean,
     selectOnly?: boolean,
     selectedTags: string[],
     setSelectedTags: (v: string[]) => void,
-    search?: () => MaybePromise<void>
+    search?: () => MaybePromise<void>,
+    dispOneRow?: boolean,
+    label?: string
 }): ReactNode {
     const [tagOptions, setTagOptions] = useState<string[]>([]);
     const [value, setValue] = useState("");
@@ -37,25 +39,29 @@ export default function TagSelector({ disable, selectOnly, selectedTags, setSele
         if (e.key === "ArrowUp" && UType.isNumber(selectedIndex))
             setSelectedIndex(Math.max(selectedIndex - 1, 0));
         if (e.key === "Enter") {
-            if (UType.isNumber(selectedIndex)) selectTag(tagOptions.find((_, i) => i === selectedIndex)!);
+            if (UType.isNumber(selectedIndex)) selectTag(filtered.find((_, i) => i === selectedIndex)!);
             if (!selectOnly && value) selectTag(value);
             if (selectOnly && !value && search) search();
         }
     };
     return (
-        <div className={`justify-center gap-x-2 ${selectOnly ? "flex" : "grid grid-rows-2 h-28"}`}>
+        <div className={`justify-center gap-x-2 ${dispOneRow ? "flex" : "grid grid-rows-2 h-26"}`}>
             <div className="flex justify-center items-center">
-                <div className="relative w-48">
-                    <TextInput
-                        value={value}
-                        placeholder={selectOnly ? "Select tags..." : "Select or input tags..."}
-                        onChange={(e) => {
-                            setValue(e.target.value);
-                            setIsListOpen(true);
-                        }}
-                        onFocus={() => setIsListOpen(true)}
-                        onKeyDown={keyDownOnInput}
-                        disabled={disable} />
+                <div className="relative">
+                    <div className="flex gap-x-2">
+                        {label && <div className="flex items-center text-nowrap">{label}</div>}
+                        <TextInput
+                            value={value}
+                            placeholder={selectOnly ? "Select tags..." : "Select or input tags..."}
+                            className="w-40"
+                            onChange={(e) => {
+                                setValue(e.target.value);
+                                setIsListOpen(true);
+                            }}
+                            onFocus={() => setIsListOpen(true)}
+                            onKeyDown={keyDownOnInput}
+                            disabled={disable} />
+                    </div>
                     {isListOpen && value && filtered.length > 0 && (
                         <ul className="absolute z-1000 mt-1 w-full rounded-lg
                        border border-gray-200 bg-white py-1

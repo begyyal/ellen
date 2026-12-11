@@ -6,7 +6,7 @@ import { Button } from "flowbite-react";
 import { RequestHelper } from "../func/request-helper";
 import { FileEntry } from "@/obj/file-entry";
 import { MdLabel, MdLabelOff } from "react-icons/md";
-import FileGallery from "./file-gallery";
+import FileGallery from "./gallery/file-gallery";
 import { CommonToast } from "./common/common-toast";
 import { ToastState } from "@/obj/state/toast-state";
 
@@ -23,7 +23,7 @@ export default function ElnSummaryCl({ initialEntries }: { initialEntries: FileE
     return (<>
         <div className="flex p-2 gap-x-3 w-full justify-center items-center">
             <TagSelector
-                selectOnly
+                selectOnly dispOneRow
                 selectedTags={selectedTags}
                 setSelectedTags={setSelectedTags}
                 disable={tagSelectorDisabled}
