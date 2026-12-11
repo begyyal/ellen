@@ -42,7 +42,7 @@ export default function TagSelector({ disable, selectOnly, selectedTags, setSele
             setSelectedIndex(Math.max(selectedIndex - 1, 0));
         if (e.key === "Enter") {
             if (UType.isNumber(selectedIndex)) selectTag(filtered.find((_, i) => i === selectedIndex)!);
-            if (!selectOnly && value) selectTag(value);
+            else if (!selectOnly && value) selectTag(value);
             if (selectOnly && !value && search) search();
         }
     };

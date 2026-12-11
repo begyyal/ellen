@@ -44,7 +44,10 @@ export class RecordStorage {
     }
     selectFileEntries({ tags = [], noTags }: { tags?: string[], noTags?: boolean }): FileEntry[] {
         const selectAll = !noTags && tags.length === 0;
-        const qWhere = selectAll ? "" : `where ${noTags ? `t.id is null` : this.generateWhereIn("t.name", tags)}`;
+        let qWhere = "";
+        if (!selectAll) qWhere = `where ${noTags
+            ? `t.id is null`
+            : `f.id in (select file_id from file2tag left join tags as t on t.id = tag_id where ${this.generateWhereIn("t.name", tags)})`}`;
         const q = `
             select f.*, json_group_array(t.name) as tags
             from files as f 
