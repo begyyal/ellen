@@ -10,6 +10,7 @@ import ImagePreview from "../image-preview";
 import { resolveFileSrc } from "../../func/u";
 import { ContextMenuState } from "@/obj/state/context-menu-state";
 import { FileGalleryContextMenu } from "./file-gallery-context-menu";
+import { s_halls } from "@/client/const/halls";
 
 export default function FileGallery({ entries = [], setEntries, setToastState }: {
     entries?: FileEntry[],
@@ -24,14 +25,18 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
         setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
     const saveEntry = () => {
         const _entry = focusedEntry!;
-        RequestHelper.put("file/meta", JSON.stringify(_entry))
-            .then(() => setEntries(entries.map(e => e.id === _entry.id ? _entry : e)))
-            .catch(() => setToastState(prev => ({
-                ...prev,
-                type: "failure",
-                message: "failed to save the metadata of the file.",
-                isOpen: true
-            })));
+        if (_entry.id > 0) {
+            RequestHelper.put("file/meta", JSON.stringify(_entry))
+                .then(() => {
+                    setEntries(entries.map(e => e.id === _entry.id ? _entry : e));
+                    s_halls.tagsChangingHall.speak();
+                }).catch(() => setToastState(prev => ({
+                    ...prev,
+                    type: "failure",
+                    message: "failed to save the metadata of the file.",
+                    isOpen: true
+                })));
+        } else setEntry(_entry);
     };
     const clickOnEntry = (event: React.MouseEvent<HTMLImageElement, MouseEvent>, e: FileEntry) => {
         if (event.ctrlKey || event.metaKey) {
@@ -42,15 +47,24 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
             setIsImagePreviewOpen(true);
         }
     };
+    const keyDownOnEntries = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+            e.preventDefault();
+            const destState = !entries.every(e => e.selected);
+            setEntries(entries.map(e => { e.selected = destState; return e; }));
+        }
+    };
     const handleContextMenu = (e: React.MouseEvent) => {
         e.preventDefault();
         setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY });
     };
     return (<>
-        <div className="grid grid-cols-3 md:grid-cols-5 gap-1">{
-            !entries ? <p>now loading...</p>
-                : entries.length === 0 ? <></>
-                    : entries.map(r => (<div className="aspect-2/3" key={r.hash}>
+        <div
+            tabIndex={0}
+            className="grid grid-cols-3 md:grid-cols-5 gap-1"
+            onKeyDown={keyDownOnEntries}>{
+                !entries ? <p>now loading...</p> :
+                    entries.map(r => (<div className="aspect-2/3" key={r.hash}>
                         <img
                             className={`h-2/3 w-full object-contain ${r.selected ? "border-solid border-3 border-blue-500" : ""}`}
                             src={resolveFileSrc(r)}
@@ -68,7 +82,7 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
                                 : <></>}
                         </div>
                     </div>))
-        }</div>
+            }</div>
         <FileEditingDialog
             isOpen={isMetaEditDialogOpen}
             setIsOpen={setIsMetaEditDialogOpen}

@@ -31,7 +31,7 @@ export default function FilesEditingDialog({ isOpen, setIsOpen, target, onClose 
         </ModalBody>
         <ModalFooter className="justify-end" >
             <Button onClick={() => _onClose(false)}> Close </Button>
-            <Button onClick={() => _onClose(true)}> Save </Button>
+            <Button onClick={() => _onClose(true)}> Apply </Button>
         </ModalFooter>
     </Modal>);
 }

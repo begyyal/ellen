@@ -9,6 +9,7 @@ import { CommonToast } from "../common/common-toast";
 import FilesEditingDialog from "./files-editing-dialog";
 import { ListGroup, ListGroupItem } from "flowbite-react";
 import { UArray } from "xjs-common";
+import { s_halls } from "@/client/const/halls";
 
 export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }: {
     state: ContextMenuState,
@@ -54,6 +55,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
         }));
     };
     const saveEntries = async ({ addingTags, removingTags }: { addingTags: string[], removingTags: string[] }) => {
+        if (addingTags.length === 0 && removingTags.length === 0) return;
         const failedIds: number[] = [], selectedIds = selectedEntries.map(e => e.id);
         for (const entry of selectedEntries) {
             entry.tags ??= [];
@@ -71,20 +73,8 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
             message: `${failedIds.length} files were failed to update metadata.`,
             isOpen: true
         }));
+        if (failedIds.length < selectedIds.length) s_halls.tagsChangingHall.speak();
     };
-    // const saveEntry = () => {
-    //     const _entry = selectedEntries[0]!;
-    //     RequestHelper.put("file/meta", JSON.stringify(_entry))
-    //         .then(() => setEntries(entries.map(e => e.id === _entry.id ? _entry : e)))
-    //         .catch(() => setToastState(prev => ({
-    //             ...prev,
-    //             type: "failure",
-    //             message: "failed to save the metadata of the file.",
-    //             isOpen: true
-    //         })));
-    // };
-    const setEntry = (entry: FileEntry) =>
-        setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
     return (<>
         <div
             ref={ref}
@@ -117,12 +107,6 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
             title={dialogState.title}
             messages={dialogState.messages}
             cbConfirmOk={dialogState.cbConfirmOk} />
-        {/* <FileEditingDialog
-            isOpen={isMetaEditDialogOpen}
-            setIsOpen={setIsMetaEditDialogOpen}
-            target={selectedEntries[0]}
-            setTarget={setEntry}
-            onClose={saveEntry} /> */}
         <FilesEditingDialog
             isOpen={isMetaEditDialogOpen}
             setIsOpen={setIsMetaEditDialogOpen}

@@ -4,6 +4,8 @@ import { ReactNode, useEffect, useState } from "react";
 import { Badge, TextInput } from "flowbite-react";
 import { MaybePromise, UType } from "xjs-common";
 import { RxCross1 } from "react-icons/rx";
+import { s_halls } from "../const/halls";
+import { RequestHelper } from "../func/request-helper";
 
 export default function TagSelector({ disable, selectOnly, selectedTags, setSelectedTags, search, dispOneRow, label }: {
     disable?: boolean,
@@ -21,10 +23,10 @@ export default function TagSelector({ disable, selectOnly, selectedTags, setSele
     const filtered = tagOptions.filter((option) =>
         option.toLowerCase().includes(value.toLowerCase()));
     useEffect(() => {
-        fetch("api/search/tags").then(async r => {
-            const a = await r.json();
-            setTagOptions(a);
-        }).catch(e => alert(e));
+        const fetchTags = () => RequestHelper.get<string[]>("search/tags").then(r => setTagOptions(r));
+        fetchTags();
+        const { seatNum } = s_halls.tagsChangingHall.attend(() => fetchTags());
+        return () => s_halls.tagsChangingHall.leave(seatNum);
     }, []);
     const selectTag = (t: string) => {
         setTagOptions(tagOptions.filter(t2 => t2 != t));
