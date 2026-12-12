@@ -31,7 +31,7 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, []);
+    }, [entries]);
     const [focusedEntry, setFocusedEntry] = useState<FileEntry>();
     const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
     const [isImagePreviesOpen, setIsImagePreviewOpen] = useState(false);

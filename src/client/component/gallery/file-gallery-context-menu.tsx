@@ -61,7 +61,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
             entry.tags ??= [];
             entry.tags.push(...addingTags);
             entry.tags = UArray.distinct(entry.tags).filter(t => !removingTags.includes(t));
-            await RequestHelper.put("file/meta", JSON.stringify(entry)).catch(e => {
+            if (entry.id > 0) await RequestHelper.put("file/meta", JSON.stringify(entry)).catch(e => {
                 console.error(e);
                 failedIds.push(entry.id);
             });
