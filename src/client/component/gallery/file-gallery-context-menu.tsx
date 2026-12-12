@@ -74,6 +74,11 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
             isOpen: true
         }));
         if (failedIds.length < selectedIds.length) s_halls.tagsChangingHall.speak();
+        setEntries(entries.map(e => {
+            if (e.selected && failedIds.includes(e.id)) return e;
+            e.selected = false;
+            return e;
+        }));
     };
     return (<>
         <div

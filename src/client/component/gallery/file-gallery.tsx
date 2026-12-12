@@ -1,6 +1,6 @@
 "use client";
 
-import { Dispatch, ReactNode, SetStateAction, useState } from "react";
+import { Dispatch, ReactNode, SetStateAction, useEffect, useRef, useState } from "react";
 import { Badge } from "flowbite-react";
 import { RequestHelper } from "../../func/request-helper";
 import { FileEntry } from "@/obj/file-entry";
@@ -17,6 +17,21 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
     setEntries: (entries: FileEntry[]) => void,
     setToastState: Dispatch<SetStateAction<ToastState>>
 }): ReactNode {
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (!ref.current?.matches(":hover") ||
+                e.target instanceof HTMLElement &&
+                (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+                e.preventDefault();
+                const destState = !entries.every(e => e.selected);
+                setEntries(entries.map(e => { e.selected = destState; return e; }));
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, []);
     const [focusedEntry, setFocusedEntry] = useState<FileEntry>();
     const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
     const [isImagePreviesOpen, setIsImagePreviewOpen] = useState(false);
@@ -47,42 +62,32 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
             setIsImagePreviewOpen(true);
         }
     };
-    const keyDownOnEntries = (e: React.KeyboardEvent<HTMLDivElement>) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
-            e.preventDefault();
-            const destState = !entries.every(e => e.selected);
-            setEntries(entries.map(e => { e.selected = destState; return e; }));
-        }
-    };
     const handleContextMenu = (e: React.MouseEvent) => {
         e.preventDefault();
         setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY });
     };
     return (<>
-        <div
-            tabIndex={0}
-            className="grid grid-cols-3 md:grid-cols-5 gap-1"
-            onKeyDown={keyDownOnEntries}>{
-                !entries ? <p>now loading...</p> :
-                    entries.map(r => (<div className="aspect-2/3" key={r.hash}>
-                        <img
-                            className={`h-2/3 w-full object-contain ${r.selected ? "border-solid border-3 border-blue-500" : ""}`}
-                            src={resolveFileSrc(r)}
-                            onClick={event => clickOnEntry(event, r)}
-                            onContextMenu={handleContextMenu} ></img>
-                        <div className="mt-2 grid gap-1">
-                            <div
-                                className="cursor-pointer text-blue-600 underline hover:text-blue-800"
-                                onClick={() => {
-                                    setFocusedEntry(r);
-                                    setIsMetaEditDialogOpen(true);
-                                }}>{r.name}</div>
-                            {r.tags && r.tags.length > 0
-                                ? <div className="flex justify-center gap-2 flex-wrap">{r.tags.map(t => (<Badge key={`fp-${t}`}>{t}</Badge>))}</div>
-                                : <></>}
-                        </div>
-                    </div>))
-            }</div>
+        <div ref={ref} className="grid grid-cols-3 md:grid-cols-5 gap-1">{
+            !entries ? <p>now loading...</p> :
+                entries.map(r => (<div className="aspect-2/3" key={r.hash}>
+                    <img
+                        className={`h-2/3 w-full object-contain ${r.selected ? "border-solid border-3 border-blue-500" : ""}`}
+                        src={resolveFileSrc(r)}
+                        onClick={event => clickOnEntry(event, r)}
+                        onContextMenu={handleContextMenu} ></img>
+                    <div className="mt-2 grid gap-1">
+                        <div
+                            className="cursor-pointer text-blue-600 underline hover:text-blue-800"
+                            onClick={() => {
+                                setFocusedEntry(r);
+                                setIsMetaEditDialogOpen(true);
+                            }}>{r.name}</div>
+                        {r.tags && r.tags.length > 0
+                            ? <div className="flex justify-center gap-2 flex-wrap">{r.tags.map(t => (<Badge key={`fp-${t}`}>{t}</Badge>))}</div>
+                            : <></>}
+                    </div>
+                </div>))
+        }</div>
         <FileEditingDialog
             isOpen={isMetaEditDialogOpen}
             setIsOpen={setIsMetaEditDialogOpen}
