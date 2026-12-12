@@ -10,12 +10,14 @@ import FilesEditingDialog from "./files-editing-dialog";
 import { ListGroup, ListGroupItem } from "flowbite-react";
 import { UArray } from "xjs-common";
 import { s_halls } from "@/client/const/halls";
+import FileEditingDialog from "./file-editing-dialog";
 
-export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }: {
+export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, clickedEntry }: {
     state: ContextMenuState,
     setIsOpen: (v: boolean) => void,
     entries: FileEntry[],
-    setEntries: (v: FileEntry[]) => void
+    setEntries: (v: FileEntry[]) => void,
+    clickedEntry: FileEntry
 }): ReactNode {
     useEffect(() => {
         const onClick = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setIsOpen(false);
@@ -26,27 +28,29 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
     const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
     const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    if (!clickedEntry) return <></>;
     const selectedEntries = entries.filter(e => e.selected);
-    if (selectedEntries.length === 0) return <></>;
-    const isSummary = selectedEntries[0].id > 0;
+    const noSelection = selectedEntries.length === 0;
+    const isSummary = (noSelection ? clickedEntry : selectedEntries[0]).id > 0;
     const conformDelete = () => {
         setDialogState(prev => ({
             ...prev,
             title: "Confirmation",
-            messages: [`${selectedEntries.length} entries have been selected.`, "is it okay to delete these entries?"],
+            messages: [`${noSelection ? 1 : selectedEntries.length} entries have been selected.`, "is it okay to delete these entries?"],
             isOpen: true,
             confirmEnabled: true,
             cbConfirmOk: del
         }));
     };
     const del = async () => {
-        const failedIds: number[] = [], selectedIds = selectedEntries.map(e => e.id);
-        for (const entry of selectedEntries)
+        const failedIds: number[] = [];
+        const targetIds = noSelection ? [clickedEntry.id] : selectedEntries.map(e => e.id);
+        for (const entry of noSelection ? [clickedEntry] : selectedEntries)
             await RequestHelper.del(`/file/${entry.id}`).catch(e => {
                 console.error(e);
                 failedIds.push(entry.id);
             });
-        setEntries(entries.filter(e => !selectedIds.includes(e.id) || failedIds.includes(e.id)));
+        setEntries(entries.filter(e => !targetIds.includes(e.id) || failedIds.includes(e.id)));
         if (failedIds.length > 0) setToastState(prev => ({
             ...prev,
             type: "failure",
@@ -61,7 +65,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
             entry.tags ??= [];
             entry.tags.push(...addingTags);
             entry.tags = UArray.distinct(entry.tags).filter(t => !removingTags.includes(t));
-            if (entry.id > 0) await RequestHelper.put("file/meta", JSON.stringify(entry)).catch(e => {
+            if (isSummary) await RequestHelper.put("file/meta", JSON.stringify(entry)).catch(e => {
                 console.error(e);
                 failedIds.push(entry.id);
             });
@@ -79,6 +83,20 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
             e.selected = false;
             return e;
         }));
+    };
+    const saveEntry = (entry: FileEntry) => {
+        if (entry.id > 0) {
+            RequestHelper.put("file/meta", JSON.stringify(entry))
+                .then(() => {
+                    setEntries(entries.map(e => e.id === entry.id ? entry : e));
+                    s_halls.tagsChangingHall.speak();
+                }).catch(() => setToastState(prev => ({
+                    ...prev,
+                    type: "failure",
+                    message: "failed to save the metadata of the file.",
+                    isOpen: true
+                })));
+        } else setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
     };
     return (<>
         <div
@@ -112,10 +130,16 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries }
             title={dialogState.title}
             messages={dialogState.messages}
             cbConfirmOk={dialogState.cbConfirmOk} />
-        <FilesEditingDialog
-            isOpen={isMetaEditDialogOpen}
-            setIsOpen={setIsMetaEditDialogOpen}
-            target={selectedEntries}
-            onClose={saveEntries} />
+        {noSelection
+            ? <FileEditingDialog
+                isOpen={isMetaEditDialogOpen}
+                setIsOpen={setIsMetaEditDialogOpen}
+                target={clickedEntry}
+                setTarget={saveEntry} />
+            : <FilesEditingDialog
+                isOpen={isMetaEditDialogOpen}
+                setIsOpen={setIsMetaEditDialogOpen}
+                target={selectedEntries}
+                onClose={saveEntries} />}
     </>);
 }

@@ -7,7 +7,7 @@ import { FileEntry } from "@/obj/file-entry";
 import FileEditingDialog from "./file-editing-dialog";
 import { ToastState } from "@/obj/state/toast-state";
 import ImagePreview from "../image-preview";
-import { resolveFileSrc } from "../../func/u";
+import { registKeyDownHandler, resolveFileSrc } from "../../func/u";
 import { ContextMenuState } from "@/obj/state/context-menu-state";
 import { FileGalleryContextMenu } from "./file-gallery-context-menu";
 import { s_halls } from "@/client/const/halls";
@@ -19,23 +19,18 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
 }): ReactNode {
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (!ref.current?.matches(":hover") ||
-                e.target instanceof HTMLElement &&
-                (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+        return registKeyDownHandler((e: KeyboardEvent) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
                 e.preventDefault();
                 const destState = !entries.every(e => e.selected);
                 setEntries(entries.map(e => { e.selected = destState; return e; }));
             }
-        };
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
+        }, ref.current!);
     }, [entries]);
     const [focusedEntry, setFocusedEntry] = useState<FileEntry>();
     const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
     const [isImagePreviesOpen, setIsImagePreviewOpen] = useState(false);
-    const [contextMenuState, setContextMenuState] = useState<ContextMenuState>({ isOpen: false });
+    const [contextMenuState, setContextMenuState] = useState<ContextMenuState & { clickedEntry?: FileEntry }>({ isOpen: false });
     const setEntry = (entry: FileEntry) =>
         setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
     const saveEntry = () => {
@@ -62,9 +57,9 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
             setIsImagePreviewOpen(true);
         }
     };
-    const handleContextMenu = (e: React.MouseEvent) => {
+    const handleContextMenu = (e: React.MouseEvent, entry: FileEntry) => {
         e.preventDefault();
-        setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY });
+        setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY, clickedEntry: entry });
     };
     return (<>
         <div ref={ref} className="grid grid-cols-3 md:grid-cols-5 gap-1">{
@@ -74,7 +69,7 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
                         className={`h-2/3 w-full object-contain ${r.selected ? "border-solid border-3 border-blue-500" : ""}`}
                         src={resolveFileSrc(r)}
                         onClick={event => clickOnEntry(event, r)}
-                        onContextMenu={handleContextMenu} ></img>
+                        onContextMenu={event => handleContextMenu(event, r)} ></img>
                     <div className="mt-2 grid gap-1">
                         <div
                             className="cursor-pointer text-blue-600 underline hover:text-blue-800"
@@ -102,6 +97,7 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
             state={contextMenuState}
             setIsOpen={v => setContextMenuState(prev => ({ ...prev, isOpen: v }))}
             entries={entries}
-            setEntries={setEntries} />
+            setEntries={setEntries}
+            clickedEntry={contextMenuState.clickedEntry!} />
     </>);
 }

@@ -1,5 +1,13 @@
 import { FileEntry } from "@/obj/file-entry";
+import { MaybePromise } from "xjs-common";
 
+export function registKeyDownHandler(cb: (e: KeyboardEvent) => MaybePromise<void>, ref: HTMLElement): () => void {
+    const handleKeyDown = (e: KeyboardEvent) => ref?.matches(":hover")
+        && (!(e.target instanceof HTMLElement) || !e.target.isContentEditable && !e.target.closest("input, textarea, select"))
+        && cb(e);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+}
 export function resolveFileSrc(entry: FileEntry): string {
     return entry.id > 0 ? `/api/file/${entry.id}` : URL.createObjectURL(entry.file!);
 }
