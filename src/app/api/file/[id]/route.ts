@@ -24,7 +24,7 @@ export async function DELETE(
     const { id } = await params;
     if (Number.isNaN(id)) return NextResponse.json({ msg: "no file was found." }, { status: 404 });
     try {
-        ellen.recordStorage.deleteFiles({ ids: [Number(id)] });
+        await ellen.fileManager.delete([Number(id)]);
         return new NextResponse(null, { status: 204 });
     } catch (e) {
         elnc.error(e);

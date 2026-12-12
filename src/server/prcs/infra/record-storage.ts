@@ -37,10 +37,20 @@ export class RecordStorage {
         const q = `select * from files where ${this.generateWhereIn("id", ids)};`;
         return this._db.prepare(q).all(...ids) as any as Omit<FileEntry, "tags">[];
     }
-    deleteFiles({ ids = [] }: { ids: number[] }): void {
+    deleteFileEntries({ ids = [] }: { ids: number[] }): void {
         if (ids.length === 0) return;
-        const q = `delete from files where ${this.generateWhereIn("id", ids)};`;
-        this._db.exec(q);
+        this.beggin();
+        try {
+            let q = `delete from files where ${this.generateWhereIn("id", ids)};`;
+            this._db.prepare(q).all(...ids);
+            q = `delete from file2tag where ${this.generateWhereIn("file_id", ids)};`;
+            this._db.prepare(q).all(...ids);
+            this.deleteUnusedTags();
+            this.commit();
+        } catch (e) {
+            this.rollback();
+            throw e;
+        }
     }
     selectFileEntries({ tags = [], noTags }: { tags?: string[], noTags?: boolean }): FileEntry[] {
         const selectAll = !noTags && tags.length === 0;
@@ -77,8 +87,8 @@ export class RecordStorage {
             }
             this.commit();
         } catch (e) {
-            elnc.error(e);
             this.rollback();
+            throw e;
         }
     }
     checkFileHashExistence(hashes: string[]): string[] {
@@ -96,6 +106,10 @@ export class RecordStorage {
         const qWhere = ids ? `where ${this.generateWhereIn("id", ids)}` : "";
         const q = `select * from tags ${qWhere};`;
         return this._db.prepare(q).all(...(ids ?? []).map(id => id.toString())) as IdName[];
+    }
+    deleteUnusedTags(): void {
+        const q = `delete from tags where not exists (select 1 from file2tag as ft where ft.tag_id = id);`;
+        this._db.exec(q);
     }
     insertFile2tag(rels: { fileId: number, tagId: number }[]): void {
         if (rels.length === 0) return;

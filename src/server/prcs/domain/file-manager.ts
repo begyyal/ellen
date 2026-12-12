@@ -30,6 +30,12 @@ export class FileManager {
             return [];
         }
     }
+    async delete(ids: number[]): Promise<void> {
+        const entries = ellen.recordStorage.selectFiles({ ids });
+        ellen.recordStorage.deleteFileEntries({ ids });
+        for (const e of entries)
+            await UFile.rm([elnc.dir.storage, e.id.toString()])
+    }
     private async checkHash(entries: FileEntry[]): Promise<FileEntry[]> {
         const valids = [];
         for (const entry of entries) {
