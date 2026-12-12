@@ -5,10 +5,11 @@ this is designed with a purpose of sharing/viewing images between a host machine
 **because this project is wip, breaking changes may occur frequently**.
 
 # How to use
-1. launch ellen with `npm run start`.
-2. on `Upload` feature, specify a folder containing images for loading images to ellen.
-3. also you can edit meta data on a dialog which appears by clicking an image title.
-4. on `Summary` feature, you can search images with tag condition (including non-tag).
+1. launch ellen with `npm run dev`.
+   - then it hosts the app on `http://[private-ipv4]:4000`.
+   - an ip address of a first network interface is used. see [here](./script/start.sh).
+2. on `Upload`, you can specify a folder containing images for loading images to ellen.
+3. on `Summary`, you can search/edit images with tag condition (including non-tag).
 
 # License
 licensed under the Apache 2.0 License with an additional No-AI Training restriction.  
