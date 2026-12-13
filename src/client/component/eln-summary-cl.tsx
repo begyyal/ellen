@@ -21,26 +21,27 @@ export default function ElnSummaryCl({ initialEntries }: { initialEntries: FileE
         setEntries(res);
     };
     return (<>
-        <div className="flex p-2 gap-x-3 w-full justify-center items-center">
-            <TagSelector
-                selectOnly dispOneRow
-                selectedTags={selectedTags}
-                setSelectedTags={setSelectedTags}
-                disable={tagSelectorDisabled}
-                search={search} />
-            {noTags
-                ? <MdLabelOff className="cursor-pointer text-3xl" onClick={() => {
-                    setNoTags(false);
-                    setTagSelectorDisabled(false);
-                }}></MdLabelOff>
-                : <MdLabel className="cursor-pointer text-3xl text-blue-600" onClick={() => {
-                    setNoTags(true);
-                    setTagSelectorDisabled(true);
-                }}></MdLabel>
-            }
-            <Button onClick={search}>Search</Button>
-        </div>
-        <FileGallery entries={entries} setEntries={setEntries} setToastState={setToastState} />
+        <FileGallery entries={entries} setEntries={setEntries} setToastState={setToastState}>
+            <div className="flex gap-x-3 justify-center items-center">
+                <TagSelector
+                    selectOnly dispOneRow
+                    selectedTags={selectedTags}
+                    setSelectedTags={setSelectedTags}
+                    disable={tagSelectorDisabled}
+                    search={search} />
+                {noTags
+                    ? <MdLabelOff className="cursor-pointer text-3xl text-gray-400" onClick={() => {
+                        setNoTags(false);
+                        setTagSelectorDisabled(false);
+                    }}></MdLabelOff>
+                    : <MdLabel className="cursor-pointer text-3xl text-blue-600" onClick={() => {
+                        setNoTags(true);
+                        setTagSelectorDisabled(true);
+                    }}></MdLabel>
+                }
+                <Button onClick={search}>Search</Button>
+            </div>
+        </FileGallery>
         <CommonToast
             isOpen={toastState.isOpen}
             setIsOpen={v => setToastState(prev => ({ ...prev, isOpen: v }))}

@@ -3,7 +3,7 @@
 import { Drawer, DrawerHeader, DrawerItems, Sidebar, SidebarItem, SidebarItemGroup, SidebarItems } from "flowbite-react";
 import { ReactNode, useEffect, useState } from "react";
 import { CiImageOn, CiMenuBurger, CiSearch } from "react-icons/ci";
-import FileLoader from "@/client/component/gallery/file-loader";
+import ElnUploader from "@/client/component/eln-uploader";
 import { FileEntry } from "@/obj/file-entry";
 
 export default function Home({ children }: { children: ReactNode }): ReactNode {
@@ -55,9 +55,9 @@ export default function Home({ children }: { children: ReactNode }): ReactNode {
           </SidebarItemGroup>
         </SidebarItems>
       </Sidebar>
-      <div className="w-full items-center text-center p-1">
+      <div className="w-full items-center text-center">
         {view === "summary" ? children : (
-          <FileLoader entries={fileEntries} setEntries={setFileEntries} />
+          <ElnUploader entries={fileEntries} setEntries={setFileEntries} />
         )}
       </div>
     </div>

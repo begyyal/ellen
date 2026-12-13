@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { joinPath, UFile } from "xjs-node";
 import { FileEntry } from "@/obj/file-entry";
 import { Array2, IdName } from "xjs-common";
+import { FileTag } from "@/obj/file-tag";
 
 export class RecordStorage {
     private constructor(
@@ -95,17 +96,17 @@ export class RecordStorage {
         if (hashes.length === 0) return [];
         return this._db.prepare(`select hash from files where ${this.generateWhereIn("hash", hashes)};`).all(...hashes).map(e => e.hash as string);
     }
-    insertTags(names: string[]): IdName[] {
+    insertTags(names: string[]): FileTag[] {
         const _names = names.filter(n => n?.trim());
         if (_names.length === 0) return [];
         this._db.prepare(`insert into tags(name) values${_names.map(_ => "(?)").join(",")} on conflict do nothing;`).run(..._names);
         const stmt = this._db.prepare(`select id,name from tags where ${this.generateWhereIn("name", _names)};`);
-        return stmt.all(..._names) as IdName[];
+        return stmt.all(..._names) as any as FileTag[];
     }
-    selectTags(ids?: number[]): IdName[] {
+    selectTags(ids?: number[]): FileTag[] {
         const qWhere = ids ? `where ${this.generateWhereIn("id", ids)}` : "";
         const q = `select * from tags ${qWhere};`;
-        return this._db.prepare(q).all(...(ids ?? []).map(id => id.toString())) as IdName[];
+        return this._db.prepare(q).all(...(ids ?? []).map(id => id.toString())) as any as FileTag[];
     }
     deleteUnusedTags(): void {
         const q = `delete from tags where not exists (select 1 from file2tag as ft where ft.tag_id = id);`;

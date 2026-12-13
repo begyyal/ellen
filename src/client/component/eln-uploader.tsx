@@ -4,15 +4,15 @@ import { FileEntry } from "@/obj/file-entry";
 import { Button } from "flowbite-react";
 import { ChangeEvent, ReactNode, useState } from "react";
 import { Array2, UArray } from "xjs-common";
-import { CommonToast } from "../common/common-toast";
-import { RequestHelper } from "../../func/request-helper";
-import { sha256 } from "../../func/u";
+import { CommonToast } from "./common/common-toast";
+import { RequestHelper } from "../func/request-helper";
+import { sha256 } from "../func/u";
 import { ToastState } from "@/obj/state/toast-state";
-import FileGallery from "./file-gallery";
-import CommonDialog from "../common/common-dialog";
+import FileGallery from "./gallery/file-gallery";
+import CommonDialog from "./common/common-dialog";
 import { DialogState } from "@/obj/state/dialog-state";
 
-export default function FileLoader({ entries, setEntries }: {
+export default function ElnUploader({ entries, setEntries }: {
   entries: FileEntry[],
   setEntries: (entries: FileEntry[]) => void
 }): ReactNode {
@@ -98,8 +98,8 @@ export default function FileLoader({ entries, setEntries }: {
       setIsUploading(false);
     }
   };
-  return (
-    <div className="mt-2 space-y-4">
+  return (<>
+    <FileGallery entries={entries} setEntries={setEntries} setToastState={setToastState}>
       <div className="flex justify-center gap-x-2">
         <div className="hidden md:block">
           <label
@@ -136,18 +136,17 @@ export default function FileLoader({ entries, setEntries }: {
         </div>
         <Button onClick={clickOnUpload} disabled={isUploading || entries.filter(e => e.selected).length === 0}>{isUploading ? "Processing..." : "Upload"}</Button>
       </div>
-      <FileGallery entries={entries} setEntries={setEntries} setToastState={setToastState} />
-      <CommonToast
-        isOpen={toastState.isOpen}
-        setIsOpen={v => setToastState(prev => ({ ...prev, isOpen: v }))}
-        type={toastState.type}
-        message={toastState.message} />
-      <CommonDialog
-        isOpen={dialogState.isOpen}
-        setIsOpen={v => setDialogState(prev => ({ ...prev, isOpen: v }))}
-        title={dialogState.title}
-        messages={dialogState.messages}
-        cbConfirmOk={dialogState.confirmEnabled ? dialogState.cbConfirmOk : undefined} />
-    </div>
-  );
+    </FileGallery>
+    <CommonToast
+      isOpen={toastState.isOpen}
+      setIsOpen={v => setToastState(prev => ({ ...prev, isOpen: v }))}
+      type={toastState.type}
+      message={toastState.message} />
+    <CommonDialog
+      isOpen={dialogState.isOpen}
+      setIsOpen={v => setDialogState(prev => ({ ...prev, isOpen: v }))}
+      title={dialogState.title}
+      messages={dialogState.messages}
+      cbConfirmOk={dialogState.confirmEnabled ? dialogState.cbConfirmOk : undefined} />
+  </>);
 }

@@ -9,7 +9,8 @@ create table files (
 );
 create table tags (
     id integer primary key autoincrement,
-    name text not null unique
+    name text not null unique,
+    type text
 );
 create table file2tag (
     file_id integer not null,

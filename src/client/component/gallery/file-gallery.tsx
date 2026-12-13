@@ -11,8 +11,10 @@ import { registKeyDownHandler, resolveFileSrc } from "../../func/u";
 import { ContextMenuState } from "@/obj/state/context-menu-state";
 import { FileGalleryContextMenu } from "./file-gallery-context-menu";
 import { s_halls } from "@/client/const/halls";
+import { FaCheck } from "react-icons/fa";
 
-export default function FileGallery({ entries = [], setEntries, setToastState }: {
+export default function FileGallery({ children, entries = [], setEntries, setToastState }: {
+    children: ReactNode,
     entries?: FileEntry[],
     setEntries: (entries: FileEntry[]) => void,
     setToastState: Dispatch<SetStateAction<ToastState>>
@@ -30,6 +32,7 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
     const [focusedEntry, setFocusedEntry] = useState<FileEntry>();
     const [isMetaEditDialogOpen, setIsMetaEditDialogOpen] = useState(false);
     const [isImagePreviesOpen, setIsImagePreviewOpen] = useState(false);
+    const [selectionMode, setSelectionMode] = useState(false);
     const [contextMenuState, setContextMenuState] = useState<ContextMenuState & { clickedEntry?: FileEntry }>({ isOpen: false });
     const setEntry = (entry: FileEntry) =>
         setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
@@ -49,7 +52,7 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
         } else setEntry(_entry);
     };
     const clickOnEntry = (event: React.MouseEvent<HTMLImageElement, MouseEvent>, e: FileEntry) => {
-        if (event.ctrlKey || event.metaKey) {
+        if (selectionMode || event.ctrlKey || event.metaKey) {
             e.selected = !e.selected;
             setEntry(e);
         } else {
@@ -62,6 +65,18 @@ export default function FileGallery({ entries = [], setEntries, setToastState }:
         setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY, clickedEntry: entry });
     };
     return (<>
+        <div className="flex w-full p-2 gap-x-6 justify-center items-center">
+            {children}
+            <span
+                className={`relative inline-flex items-center justify-center w-8 h-8 ${selectionMode
+                    ? 'text-blue-600'
+                    : "text-gray-400 after:content-[''] after:absolute after:w-full after:h-[2px] after:bg-current"
+                    }`}>
+                <FaCheck
+                    className="cursor-pointer text-2xl"
+                    onClick={() => setSelectionMode(!selectionMode)}></FaCheck>
+            </span>
+        </div>
         <div ref={ref} className="grid grid-cols-3 md:grid-cols-5 gap-1">{
             !entries ? <p>now loading...</p> :
                 entries.map(r => (<div className="aspect-2/3" key={r.hash}>
