@@ -65,7 +65,7 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
         setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY, clickedEntry: entry });
     };
     return (<>
-        <div className="flex w-full p-2 gap-x-6 justify-center items-center">
+        <div className="sticky top-9 md:top-0 flex w-full p-2 gap-x-6 justify-center items-center bg-white">
             {children}
             <span
                 className={`relative inline-flex items-center justify-center w-8 h-8 ${selectionMode
@@ -77,7 +77,7 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
                     onClick={() => setSelectionMode(!selectionMode)}></FaCheck>
             </span>
         </div>
-        <div ref={ref} className="grid grid-cols-3 md:grid-cols-5 gap-1">{
+        <div ref={ref} className="p-1 grid grid-cols-3 md:grid-cols-5 gap-1">{
             !entries ? <p>now loading...</p> :
                 entries.map(r => (<div className="aspect-2/3" key={r.hash}>
                     <img
@@ -87,7 +87,7 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
                         onContextMenu={event => handleContextMenu(event, r)} ></img>
                     <div className="mt-2 grid gap-1">
                         <div
-                            className="cursor-pointer text-blue-600 underline hover:text-blue-800"
+                            className="cursor-pointer text-blue-600 underline hover:text-blue-800 truncate"
                             onClick={() => {
                                 setFocusedEntry(r);
                                 setIsMetaEditDialogOpen(true);
