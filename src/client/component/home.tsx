@@ -2,7 +2,7 @@
 
 import { Drawer, DrawerHeader, DrawerItems, Sidebar, SidebarItem, SidebarItemGroup, SidebarItems } from "flowbite-react";
 import { ReactNode, useEffect, useState } from "react";
-import { CiImageOn, CiMenuBurger, CiSearch } from "react-icons/ci";
+import { CiImageOn, CiSearch } from "react-icons/ci";
 import ElnUploader from "@/client/component/eln-uploader";
 import { FileEntry } from "@/obj/file-entry";
 import { MdMenu } from "react-icons/md";
@@ -40,7 +40,7 @@ export default function Home({ children }: { children: ReactNode }): ReactNode {
         </Sidebar>
       </DrawerItems>
     </Drawer>
-    <div className="flex flex-1 top-5 md:top-0">
+    <div className="flex">
       <Sidebar className="h-dvh hidden md:block sticky top-0">
         <SidebarItems className="h-full w-48">
           <SidebarItemGroup>
