@@ -6,52 +6,36 @@ import { CiImageOn, CiSearch } from "react-icons/ci";
 import ElnUploader from "@/client/component/eln-uploader";
 import { FileEntry } from "@/obj/file-entry";
 import { MdMenu } from "react-icons/md";
+import ElnSidebarItems from "./eln-sidebar-items";
+import { t_menuType } from "@/const/types";
 
 export default function Home({ children }: { children: ReactNode }): ReactNode {
-  const [isOpen, setIsOpen] = useState(false);
-  const [view, setView] = useState<"organize" | "summary">("summary");
+  const [isOpenDrawer, setIsOpenDrawer] = useState(false);
+  const [view, setView] = useState<t_menuType>("summary");
   const [fileEntries, setFileEntries] = useState<FileEntry[]>([]);
-  const handleClose = () => setIsOpen(false);
+  const handleClose = () => setIsOpenDrawer(false);
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 768px)");
-    if (mediaQuery.matches) setIsOpen(false);
-    const listener = (event: MediaQueryListEvent) => event.matches && setIsOpen(false);
+    if (mediaQuery.matches) setIsOpenDrawer(false);
+    const listener = (event: MediaQueryListEvent) => event.matches && setIsOpenDrawer(false);
     mediaQuery.addEventListener("change", listener);
     return () => mediaQuery.removeEventListener("change", listener);
   }, []);
   return (<>
     <header className="sticky top-0 h-9 md:hidden flex bg-white justify-items center-items px-2">
-      <MdMenu className="h-full text-3xl text-black" onClick={() => setIsOpen(true)}></MdMenu>
+      <MdMenu className="h-full text-3xl text-black" onClick={() => setIsOpenDrawer(true)}></MdMenu>
     </header>
-    <Drawer open={isOpen} onClose={handleClose} className="md:hidden w-48">
+    <Drawer open={isOpenDrawer} onClose={handleClose} className="md:hidden w-48">
       <DrawerHeader />
       <DrawerItems>
         <Sidebar>
-          <SidebarItems className="h-full w-48">
-            <SidebarItemGroup>
-              <SidebarItem icon={CiSearch} onClick={() => { setView("summary"); setIsOpen(false); }}>
-                <span>Summary</span>
-              </SidebarItem>
-              <SidebarItem icon={CiImageOn} onClick={() => { setView("organize"); setIsOpen(false); }}>
-                <span>Upload</span>
-              </SidebarItem>
-            </SidebarItemGroup>
-          </SidebarItems>
+          <ElnSidebarItems setView={setView} onClick={() => setIsOpenDrawer(false)} />
         </Sidebar>
       </DrawerItems>
     </Drawer>
     <div className="flex">
       <Sidebar className="h-dvh hidden md:block sticky top-0">
-        <SidebarItems className="h-full w-48">
-          <SidebarItemGroup>
-            <SidebarItem icon={CiSearch} onClick={() => setView("summary")}>
-              <span>Summary</span>
-            </SidebarItem>
-            <SidebarItem icon={CiImageOn} onClick={() => setView("organize")}>
-              <span>Upload</span>
-            </SidebarItem>
-          </SidebarItemGroup>
-        </SidebarItems>
+        <ElnSidebarItems setView={setView} />
       </Sidebar>
       <div className="w-full items-center text-center">
         {view === "summary" ? children : (
