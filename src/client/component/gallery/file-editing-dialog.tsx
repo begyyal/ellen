@@ -8,10 +8,7 @@ export default function FileEditingDialog({ isOpen, setIsOpen, target, setTarget
     EditingDialogState<FileEntry> & Required<{ setTarget: (e: FileEntry) => void }>
 ): ReactNode {
     if (!target) return (<></>);
-    const _onClose = () => {
-        setIsOpen(false);
-        onClose?.();
-    };
+    const _onClose = () => { setIsOpen(false); onClose?.(); };
     return (<Modal show={isOpen} onClose={_onClose}>
         <ModalHeader className="border-gray-200" > Properties </ModalHeader>
         <ModalBody className="grid gap-y-1 text-center !overflow-visible p-4 pb-2" >

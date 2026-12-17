@@ -43,4 +43,5 @@ next-env.d.ts
 /.flowbite-react
 /src/test
 /data
+/script/temp-query.sql
 info.txt*

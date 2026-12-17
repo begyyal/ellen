@@ -10,7 +10,11 @@ create table files (
 create table tags (
     id integer primary key autoincrement,
     name text not null unique,
-    type text
+    foreign key (type_id) references tag_types(id)
+);
+create table tag_types (
+    id integer primary key autoincrement,
+    name text not null unique
 );
 create table file2tag (
     file_id integer not null,

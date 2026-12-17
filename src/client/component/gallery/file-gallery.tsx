@@ -39,7 +39,7 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
     const saveEntry = () => {
         const _entry = focusedEntry!;
         if (_entry.id > 0) {
-            RequestHelper.put("file/meta", JSON.stringify(_entry))
+            RequestHelper.put(`file/${_entry.id}`, JSON.stringify(_entry))
                 .then(() => {
                     setEntries(entries.map(e => e.id === _entry.id ? _entry : e));
                     s_halls.tagsChangingHall.speak();

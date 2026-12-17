@@ -32,7 +32,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
     const selectedEntries = entries.filter(e => e.selected);
     const noSelection = selectedEntries.length === 0;
     const isSummary = (noSelection ? clickedEntry : selectedEntries[0]).id > 0;
-    const conformDelete = () => {
+    const confirmDelete = () => {
         setDialogState(prev => ({
             ...prev,
             title: "Confirmation",
@@ -65,7 +65,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
             entry.tags ??= [];
             entry.tags.push(...addingTags);
             entry.tags = UArray.distinct(entry.tags).filter(t => !removingTags.includes(t));
-            if (isSummary) await RequestHelper.put("file/meta", JSON.stringify(entry)).catch(e => {
+            if (isSummary) await RequestHelper.put(`file/${entry.id}`, JSON.stringify(entry)).catch(e => {
                 console.error(e);
                 failedIds.push(entry.id);
             });
@@ -115,7 +115,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
                 {isSummary &&
                     <ListGroupItem onClick={() => {
                         setIsOpen(false);
-                        conformDelete();
+                        confirmDelete();
                     }}>Delete</ListGroupItem>}
             </ListGroup>
         </div>

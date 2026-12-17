@@ -23,7 +23,7 @@ export default function TagSelector({ disable, selectOnly, selectedTags, setSele
     const filtered = tagOptions.filter((option) =>
         option.toLowerCase().includes(value.toLowerCase()));
     useEffect(() => {
-        const fetchTags = () => RequestHelper.get<string[]>("search/tags").then(r => setTagOptions(r));
+        const fetchTags = () => RequestHelper.get<string[]>("file/tag").then(r => setTagOptions(r));
         fetchTags();
         const { seatNum } = s_halls.tagsChangingHall.attend(() => fetchTags());
         return () => s_halls.tagsChangingHall.leave(seatNum);

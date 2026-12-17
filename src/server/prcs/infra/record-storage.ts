@@ -26,7 +26,7 @@ export class RecordStorage {
     }
     insertFiles(entries: FileEntry[]): FileEntry[] {
         if (entries.length === 0) return [];
-        const q = `insert into files(name, hash, type, creationTime, updateTime) values${entries.map(_ => "(?, ?, ?, ?, ?)").join(",")} returning id, name;`;
+        const q = `insert into files(name, hash, type, creationTime, updateTime) values${entries.map(_ => "(?, ?, ?, ?, ?)").join(",")} returning id,name;`;
         const stmt = this._db.prepare(q);
         const results = stmt.all(...entries.flatMap(e => [e.name, e.hash, e.type, e.creationTime!, e.updateTime!])) as IdName[];
         const name2id = Array2.map(results, e => e.name, { accumulate: false });
@@ -42,9 +42,8 @@ export class RecordStorage {
         if (ids.length === 0) return;
         this.beggin();
         try {
+            // no need to delete relations due to "on delete cascade" constraint.
             let q = `delete from files where ${this.generateWhereIn("id", ids)};`;
-            this._db.prepare(q).all(...ids);
-            q = `delete from file2tag where ${this.generateWhereIn("file_id", ids)};`;
             this._db.prepare(q).all(...ids);
             this.deleteUnusedTags();
             this.commit();
@@ -115,6 +114,17 @@ export class RecordStorage {
     insertFile2tag(rels: { fileId: number, tagId: number }[]): void {
         if (rels.length === 0) return;
         this._db.prepare(`insert into file2tag(file_id, tag_id) values${rels.map(_ => "(?, ?)").join(",")};`).run(...rels.flatMap(r => [r.fileId, r.tagId]));
+    }
+    selectTagTypes(): IdName[] {
+        return this._db.prepare("select * from tag_types;").all() as IdName[];
+    }
+    deleteTagTypes(ids: number[] = []): void {
+        if (ids.length === 0) return;
+        this._db.prepare(`delete from tag_types where ${this.generateWhereIn("id", ids)};`).all(...ids);
+    }
+    insertTagTypes(type: string): IdName {
+        const ret = this._db.prepare(`insert into tag_types(name) values('${type}') returning id,name;`).all() as IdName[];
+        return ret[0];
     }
     private generateWhereIn(colName: string, collection: any[]): string {
         return `${colName} in (${collection.map(_ => "?").join(",")})`;
