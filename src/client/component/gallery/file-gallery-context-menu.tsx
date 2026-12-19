@@ -62,10 +62,11 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
     const saveEntries = async ({ addingTags, removingTags }: { addingTags: FileTag[], removingTags: FileTag[] }) => {
         if (addingTags.length === 0 && removingTags.length === 0) return;
         const failedIds: number[] = [], selectedIds = selectedEntries.map(e => e.id);
+        const _removingTagKeys = removingTags.map(t => t.key);
         for (const entry of selectedEntries) {
             entry.tags ??= [];
             entry.tags.push(...addingTags);
-            entry.tags = UArray.distinct(entry.tags).filter(t => !removingTags.includes(t));
+            entry.tags = UArray.distinct(entry.tags, { k: "key" }).filter(t => !_removingTagKeys.includes(t.key));
             if (isSummary) await RequestHelper.put(`file/${entry.id}`, JSON.stringify(entry)).catch(e => {
                 console.error(e);
                 failedIds.push(entry.id);

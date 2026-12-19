@@ -1,4 +1,6 @@
-import { Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow, TextInput } from "flowbite-react";
+"use client";
+
+import { badgeTheme, Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow, TextInput } from "flowbite-react";
 import { ReactNode, useEffect, useState } from "react";
 import { VscAdd } from "react-icons/vsc";
 import { RequestHelper } from "../func/request-helper";
@@ -8,21 +10,28 @@ import { ToastState } from "@/obj/state/toast-state";
 import { IdName } from "xjs-common";
 import CommonDialog from "./common/common-dialog";
 import { d_DialogState, DialogState } from "@/obj/state/dialog-state";
+import { TagType } from "@/obj/tag-type";
+import { s_tagThemes } from "../const/config";
 
 export default function ElnTagManager(): ReactNode {
     const [typeOnInput, setTypeOnInput] = useState("");
-    const [tagTypes, setTagTypes] = useState<IdName[]>([]);
+    const [types, setTypes] = useState<TagType[]>([]);
     const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
     const [dialogState, setDialogState] = useState<DialogState>(d_DialogState);
     useEffect(() => {
-        RequestHelper.get<IdName[]>("file/tag/type")
-            .then(types => setTagTypes(types))
+        RequestHelper.get<TagType[]>("file/tag/type")
+            .then(types => setTypes(types))
             .catch(e => console.error(e));
     }, []);
+    const choiceTheme = () => {
+        const existingThemes = types.map(t => t.color);
+        return s_tagThemes.find(t => !existingThemes.includes(t));
+    };
     const addTagType = async () => {
         try {
-            const newType = await RequestHelper.post<IdName>("file/tag/type", JSON.stringify({ name: typeOnInput }));
-            setTagTypes([...tagTypes, newType]);
+            const color = choiceTheme();
+            const newType = await RequestHelper.post<TagType>("file/tag/type", JSON.stringify({ name: typeOnInput, color }));
+            setTypes([...types, newType]);
             setTypeOnInput("");
         } catch (e) {
             console.error(e);
@@ -37,7 +46,7 @@ export default function ElnTagManager(): ReactNode {
     const deleteTagType = async (tt: IdName) => {
         try {
             await RequestHelper.del(`file/tag/type/${tt.id}`);
-            setTagTypes(tagTypes.filter(tt2 => tt2.id != tt.id));
+            setTypes(types.filter(tt2 => tt2.id != tt.id));
         } catch (e) {
             console.error(e);
             setToastState(prev => ({
@@ -58,6 +67,9 @@ export default function ElnTagManager(): ReactNode {
             cbConfirmOk: () => deleteTagType(tt)
         }));
     };
+    const keyDownOnInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "Enter" && typeOnInput) addTagType();
+    };
     return (<>
         <div className="p-5">
             <div className="grid gap-y-3">
@@ -66,7 +78,8 @@ export default function ElnTagManager(): ReactNode {
                     <TextInput
                         className="w-48"
                         value={typeOnInput}
-                        onChange={e => setTypeOnInput(e.target.value)}>
+                        onChange={e => setTypeOnInput(e.target.value)}
+                        onKeyDown={keyDownOnInput}>
                     </TextInput>
                     <VscAdd className="text-3xl cursor-pointer" onClick={addTagType} />
                 </div>
@@ -76,8 +89,8 @@ export default function ElnTagManager(): ReactNode {
                             <TableHeadCell>Name</TableHeadCell>
                         </TableRow>
                     </TableHead>
-                    <TableBody>{tagTypes.map(t =>
-                    (<TableRow key={t.id}>
+                    <TableBody>{types.map(t =>
+                    (<TableRow key={t.id} className={badgeTheme.root.color[t.color]}>
                         <TableCell className="w-48">{t.name}</TableCell>
                         <TableCell className="w-16">
                             <TiDelete

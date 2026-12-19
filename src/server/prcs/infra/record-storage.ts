@@ -3,6 +3,8 @@ import { joinPath, UFile } from "xjs-node";
 import { FileEntry } from "@/obj/file-entry";
 import { Array2, IdName } from "xjs-common";
 import { FileTag } from "@/obj/file-tag";
+import { TagType } from "@/obj/tag-type";
+import { genTagKey } from "@/func/u";
 
 export class RecordStorage {
     private constructor(
@@ -59,7 +61,7 @@ export class RecordStorage {
             ? `t.id is null`
             : `f.id in (select file_id from file2tag where ${this.generateWhereIn("tag_id", tagIds)})`}`;
         const q = `
-            select f.*, json_group_array(json_object('name',t.name,'id',t.id,'type',json_object('id',tt.id,'name',tt.name))) as tags
+            select f.*, json_group_array(json_object('name',t.name,'id',t.id,'type',json_object('id',tt.id,'name',tt.name,'color',tt.color))) as tags
             from files as f 
             left join file2tag as ft on f.id = ft.file_id 
             left join tags as t on t.id = ft.tag_id
@@ -68,10 +70,7 @@ export class RecordStorage {
         return this._db.prepare(q).all(...(noTags ? [] : tagIds))
             .map(r => ({
                 ...r,
-                tags: (JSON.parse(r.tags as string) as FileTag[])?.filter(t => t)?.map(t => {
-                    if (!t.type?.id) t.type = undefined;
-                    return t;
-                })
+                tags: (JSON.parse(r.tags as string) as FileTag[])?.filter(t => t.id)?.map(normalizeTagType)?.sort((a, b) => b.id - a.id)
             })) as FileEntry[];
     }
     saveFileEntry(entry: FileEntry): void {
@@ -105,15 +104,21 @@ export class RecordStorage {
     insertTags(tags: FileTag[]): FileTag[] {
         const _tags = tags.filter(t => !(t.id > 0));
         if (_tags.length === 0) return [];
-        return this._db.prepare(`insert into tags(name,type_id) values${_tags.map(_ => "(?,?)").join(",")} returning *;`)
-            .all(..._tags.flatMap(t => [t.name, t.type?.id ?? null])) as any as FileTag[];
+        return this._db.prepare(`
+            insert into tags(name,type_id) values${_tags.map(_ => "(?,?)").join(",")} 
+            on conflict(name,type_id) do update set name = ?
+            returning *;`)
+            .all(..._tags.flatMap(t => [t.name, t.type?.id ?? null]), ...tags.map(t => t.name)) as any as FileTag[];
     }
     selectTags({ typeId, prefix }: { typeId?: number, prefix?: string } = {}): FileTag[] {
-        let whereConds = [];
-        if (typeId) whereConds.push(`type_id = ${typeId}`);
-        if (prefix) whereConds.push(`name like '${prefix}%'`);
+        const whereConds = [typeId ? `type_id = ${typeId}` : "type_id is null"];
+        if (prefix) whereConds.push(`t.name like '${prefix}%'`);
         const qWhere = whereConds.length === 0 ? "" : `where ${whereConds.join(" and ")}`;
-        return this._db.prepare(`select * from tags ${qWhere};`).all() as any as FileTag[];
+        return this._db.prepare(`
+            select t.id,t.name,json_object('id',tt.id,'name',tt.name,'color',tt.color) as type
+            from tags as t 
+            left join tag_types as tt on type_id = tt.id 
+            ${qWhere};`).all().map(r => normalizeTagType({ ...r, type: JSON.parse(r.type as string) } as FileTag));
     }
     deleteUnusedTags(): void {
         const q = `delete from tags where not exists (select 1 from file2tag as ft where ft.tag_id = id);`;
@@ -123,18 +128,23 @@ export class RecordStorage {
         if (rels.length === 0) return;
         this._db.prepare(`insert into file2tag(file_id, tag_id) values${rels.map(_ => "(?,?)").join(",")};`).run(...rels.flatMap(r => [r.fileId, r.tagId]));
     }
-    selectTagTypes(): IdName[] {
-        return this._db.prepare("select * from tag_types;").all() as IdName[];
+    selectTagTypes(): TagType[] {
+        return this._db.prepare("select * from tag_types;").all() as any as TagType[];
     }
     deleteTagTypes(ids: number[] = []): void {
         if (ids.length === 0) return;
         this._db.prepare(`delete from tag_types where ${this.generateWhereIn("id", ids)};`).all(...ids);
     }
-    insertTagTypes(type: string): IdName {
-        const ret = this._db.prepare(`insert into tag_types(name) values('${type}') returning id,name;`).all() as IdName[];
+    insertTagTypes(type: TagType): TagType {
+        const ret = this._db.prepare(`insert into tag_types(name,color) values('${type.name}','${type.color}') returning *;`).all() as any as TagType[];
         return ret[0];
     }
     private generateWhereIn(colName: string, collection: any[]): string {
         return `${colName} in (${collection.map(_ => "?").join(",")})`;
     }
+}
+function normalizeTagType(t: FileTag): FileTag {
+    if (t.type && !t.type.id) t.type = undefined;
+    t.key = genTagKey(t.name, t.type);
+    return t;
 }

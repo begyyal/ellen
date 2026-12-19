@@ -26,7 +26,7 @@ export default function ElnSummary(): ReactNode {
         setEntries(res);
     };
     useEffect(() => {
-        search([40]); // todo
+        search([419]); // todo
         const mediaQuery = window.matchMedia("(min-width: 768px)");
         if (!mediaQuery.matches) setIsNarrow(true);
         const listener = (event: MediaQueryListEvent) => event.matches && setIsNarrow(false);

@@ -12,11 +12,12 @@ create table tags (
     name text not null,
     type_id integer,
     unique(name, type_id),
-    foreign key (type_id) references tag_types(id)
+    foreign key (type_id) references tag_types(id) on delete set null
 );
 create table tag_types (
     id integer primary key autoincrement,
-    name text not null unique
+    name text not null unique,
+    color text not null
 );
 create table file2tag (
     file_id integer not null,

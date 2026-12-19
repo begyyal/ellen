@@ -7,7 +7,7 @@ import { FileEntry } from "@/obj/file-entry";
 import FileEditingDialog from "./file-editing-dialog";
 import { ToastState } from "@/obj/state/toast-state";
 import ImagePreview from "../image-preview";
-import { genTagKey, registKeyDownHandler, resolveFileSrc } from "../../func/u";
+import { registKeyDownHandler, resolveFileSrc } from "../../func/u";
 import { ContextMenuState } from "@/obj/state/context-menu-state";
 import { FileGalleryContextMenu } from "./file-gallery-context-menu";
 import { s_halls } from "@/client/const/halls";
@@ -93,7 +93,8 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
                                 setIsMetaEditDialogOpen(true);
                             }}>{r.name}</div>
                         {r.tags && r.tags.length > 0
-                            ? <div className="flex justify-center gap-2 flex-wrap">{r.tags.map(t => (<Badge key={`fp-${genTagKey(t)}`}>{t.name}</Badge>))}</div>
+                            ? <div className="flex justify-center gap-2 flex-wrap">{r.tags.map(t =>
+                                (<Badge key={`fp-${t.key}`} color={t.type ? t.type.color : "info"}>{t.name}</Badge>))}</div>
                             : <></>}
                     </div>
                 </div>))
