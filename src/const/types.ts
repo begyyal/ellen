@@ -1,2 +1,2 @@
 
-export type t_menuType = "upload" | "summary" | "settings";
+export type t_menuType = "upload" | "summary" | "tag";

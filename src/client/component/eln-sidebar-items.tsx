@@ -1,7 +1,8 @@
 import { t_menuType } from "@/const/types";
 import { SidebarItem, SidebarItemGroup, SidebarItems } from "flowbite-react";
 import { ReactNode } from "react";
-import { CiImageOn, CiSearch, CiSettings } from "react-icons/ci";
+import { CiImageOn, CiSearch } from "react-icons/ci";
+import { SlTag } from "react-icons/sl";
 
 export default function ElnSidebarItems({ setView, onClick }: {
     setView: (v: t_menuType) => void
@@ -16,8 +17,8 @@ export default function ElnSidebarItems({ setView, onClick }: {
             <SidebarItem icon={CiImageOn} onClick={() => _onClick("upload")}>
                 <span>Upload</span>
             </SidebarItem>
-            <SidebarItem icon={CiSettings} onClick={() => _onClick("settings")}>
-                <span>Settings</span>
+            <SidebarItem icon={SlTag} onClick={() => _onClick("tag")}>
+                <span>Tag</span>
             </SidebarItem>
         </SidebarItemGroup>
     </SidebarItems>);

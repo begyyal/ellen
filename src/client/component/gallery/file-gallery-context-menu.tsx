@@ -11,6 +11,7 @@ import { ListGroup, ListGroupItem } from "flowbite-react";
 import { UArray } from "xjs-common";
 import { s_halls } from "@/client/const/halls";
 import FileEditingDialog from "./file-editing-dialog";
+import { FileTag } from "@/obj/file-tag";
 
 export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, clickedEntry }: {
     state: ContextMenuState,
@@ -58,7 +59,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
             isOpen: true
         }));
     };
-    const saveEntries = async ({ addingTags, removingTags }: { addingTags: string[], removingTags: string[] }) => {
+    const saveEntries = async ({ addingTags, removingTags }: { addingTags: FileTag[], removingTags: FileTag[] }) => {
         if (addingTags.length === 0 && removingTags.length === 0) return;
         const failedIds: number[] = [], selectedIds = selectedEntries.map(e => e.id);
         for (const entry of selectedEntries) {

@@ -8,7 +8,7 @@ import { MdMenu } from "react-icons/md";
 import ElnSidebarItems from "./eln-sidebar-items";
 import { t_menuType } from "@/const/types";
 import ElnSummary from "./eln-summary";
-import ElnSettings from "./eln-settings";
+import ElnTagManager from "./eln-tag-manager";
 
 export default function Home(): ReactNode {
   const [isOpenDrawer, setIsOpenDrawer] = useState(false);
@@ -25,7 +25,7 @@ export default function Home(): ReactNode {
   const getFeatureNode = () => {
     if (view === "summary") return <ElnSummary />;
     if (view === "upload") return <ElnUploader entries={fileEntries} setEntries={setFileEntries} />;
-    if (view === "settings") return <ElnSettings />;
+    if (view === "tag") return <ElnTagManager />;
     console.error(`"${view}" is an invalid menu type.`);
     return <></>;
   };

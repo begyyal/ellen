@@ -1,15 +1,16 @@
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader, TextInput } from "flowbite-react";
+import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "flowbite-react";
 import TagSelector from "../tag-selector";
 import { FileEntry } from "@/obj/file-entry";
 import { ReactNode, useState } from "react";
 import { EditingDialogState } from "@/obj/state/editing-dialog-state";
+import { FileTag } from "@/obj/file-tag";
 
 export default function FilesEditingDialog({ isOpen, setIsOpen, target, onClose }:
-    EditingDialogState<FileEntry[], { addingTags: string[], removingTags: string[] }>
+    EditingDialogState<FileEntry[], { addingTags: FileTag[], removingTags: FileTag[] }>
 ): ReactNode {
     if (!target || target.length === 0) return (<></>);
-    const [addingTags, setAddingTags] = useState<string[]>([]);
-    const [removingTags, setRemovingTags] = useState<string[]>([]);
+    const [addingTags, setAddingTags] = useState<FileTag[]>([]);
+    const [removingTags, setRemovingTags] = useState<FileTag[]>([]);
     const _onClose = (save: boolean) => {
         setIsOpen(false);
         if (save) onClose?.({ addingTags, removingTags });

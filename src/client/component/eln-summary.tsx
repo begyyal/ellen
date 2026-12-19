@@ -11,21 +11,22 @@ import { CommonToast } from "./common/common-toast";
 import { ToastState } from "@/obj/state/toast-state";
 import { LuSlidersHorizontal } from "react-icons/lu";
 import CommonDialog from "./common/common-dialog";
+import { FileTag } from "@/obj/file-tag";
 
 export default function ElnSummary(): ReactNode {
-    const [selectedTags, setSelectedTags] = useState<string[]>([]);
+    const [selectedTags, setSelectedTags] = useState<FileTag[]>([]);
     const [tagSelectorDisabled, setTagSelectorDisabled] = useState<boolean>(false);
     const [noTags, setNoTags] = useState<boolean>(false);
     const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
     const [entries, setEntries] = useState<FileEntry[]>();
     const [isNarrow, setIsNarrow] = useState<boolean>(false);
     const [isOpenConditionDialog, setIsOpenConditionDialog] = useState<boolean>(false);
-    const search = async (tags?: string[]) => {
-        const res = await RequestHelper.get<FileEntry[]>("search", { tags: tags ?? selectedTags, noTags: noTags ? "1" : "" });
+    const search = async (tagIds?: number[]) => {
+        const res = await RequestHelper.get<FileEntry[]>("search", { tags: tagIds ?? selectedTags.map(t => t.id), noTags: noTags ? "1" : "" });
         setEntries(res);
     };
     useEffect(() => {
-        search(["ellen"]);
+        search([40]); // todo
         const mediaQuery = window.matchMedia("(min-width: 768px)");
         if (!mediaQuery.matches) setIsNarrow(true);
         const listener = (event: MediaQueryListEvent) => event.matches && setIsNarrow(false);

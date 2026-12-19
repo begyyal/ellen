@@ -9,7 +9,9 @@ create table files (
 );
 create table tags (
     id integer primary key autoincrement,
-    name text not null unique,
+    name text not null,
+    type_id integer,
+    unique(name, type_id),
     foreign key (type_id) references tag_types(id)
 );
 create table tag_types (

@@ -5,9 +5,9 @@ import { getAppLocalDir, joinPath, UFile } from "xjs-node";
 const sqlPath = [__dirname, "temp-query.sql"];
 (async () => {
     let q = process.argv[2]?.trim();
-    if (UFile.exists(sqlPath)) q = await UFile.read(sqlPath, "utf-8");
-    if (!q) return;
+    if (!q && !UFile.exists(sqlPath)) return;
     const localDir = getAppLocalDir(s_bgSymbol, s_appSymbol);
     const db = new DatabaseSync(joinPath(localDir, "data", "main.db"));
-    db.prepare(q).all().forEach(r => console.log(r));
+    if (q) db.prepare(q).all().forEach(r => console.log(r));
+    else db.exec(await UFile.read(sqlPath, "utf-8"));
 })().catch(e => console.error(e));

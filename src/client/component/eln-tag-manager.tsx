@@ -9,7 +9,7 @@ import { IdName } from "xjs-common";
 import CommonDialog from "./common/common-dialog";
 import { d_DialogState, DialogState } from "@/obj/state/dialog-state";
 
-export default function ElnSettings(): ReactNode {
+export default function ElnTagManager(): ReactNode {
     const [typeOnInput, setTypeOnInput] = useState("");
     const [tagTypes, setTagTypes] = useState<IdName[]>([]);
     const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
@@ -61,7 +61,7 @@ export default function ElnSettings(): ReactNode {
     return (<>
         <div className="p-5">
             <div className="grid gap-y-3">
-                <div className="text-left text-2xl">Tag types</div>
+                <div className="text-left text-2xl">Types</div>
                 <div className="flex gap-x-4 items-center">
                     <TextInput
                         className="w-48"
