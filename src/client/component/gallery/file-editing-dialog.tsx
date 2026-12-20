@@ -7,8 +7,8 @@ import { UArray } from "xjs-common";
 import { RequestHelper } from "@/client/func/request-helper";
 import { s_halls } from "@/client/const/halls";
 
-export default function FileEditingDialog({ isOpen, setIsOpen, target, setEntry, setEntries, setToastState, onClose }:
-    FileEditingDialogState): ReactNode {
+export default function FileEditingDialog({ isOpen, setIsOpen, target, setEntry, setEntries, setToastState, onClose }
+    : FileEditingDialogState): ReactNode {
     if (!target || target.length === 0) return (<></>);
     const isSingle = target.length === 1, isSummary = target[0].id > 0;
     const [addingTags, setAddingTags] = useState<FileTag[]>([]);
@@ -66,7 +66,7 @@ export default function FileEditingDialog({ isOpen, setIsOpen, target, setEntry,
     };
     return (<>{isSingle ?
         <Modal show={isOpen} onClose={() => _onClose(true)}>
-            <ModalHeader className="border-gray-200" > Properties </ModalHeader>
+            <ModalHeader className="border-gray-200" >Properties</ModalHeader>
             <ModalBody className="grid gap-y-1 text-center !overflow-visible p-4 pb-2" >
                 <TextInput
                     id="name" type="text"
@@ -84,11 +84,11 @@ export default function FileEditingDialog({ isOpen, setIsOpen, target, setEntry,
                     }} />
             </ModalBody>
             <ModalFooter className="justify-end" >
-                <Button onClick={() => _onClose(true)}> Close </Button>
+                <Button onClick={() => _onClose(true)}>Close</Button>
             </ModalFooter>
         </Modal>
         : <Modal show={isOpen} onClose={() => _onClose(false)}>
-            <ModalHeader className="border-gray-200" > Properties </ModalHeader>
+            <ModalHeader className="border-gray-200" >Properties</ModalHeader>
             <ModalBody className="grid gap-y-1 text-center !overflow-visible p-4 pb-2" >
                 <TagSelector
                     selectedTags={addingTags}
@@ -101,8 +101,8 @@ export default function FileEditingDialog({ isOpen, setIsOpen, target, setEntry,
                     label="Removing Tags" />
             </ModalBody>
             <ModalFooter className="justify-end" >
-                <Button onClick={() => _onClose(false)}> Close </Button>
-                <Button onClick={() => _onClose(true)}> Apply </Button>
+                <Button onClick={() => _onClose(false)}>Close</Button>
+                <Button onClick={() => _onClose(true)}>Apply</Button>
             </ModalFooter>
         </Modal>}</>);
 }

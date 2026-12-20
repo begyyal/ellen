@@ -1,7 +1,7 @@
 "use client";
 
 import { Dispatch, ReactNode, SetStateAction, useEffect, useRef, useState } from "react";
-import { Badge } from "flowbite-react";
+import { Badge, Dropdown, DropdownItem } from "flowbite-react";
 import { RequestHelper } from "../../func/request-helper";
 import { FileEntry } from "@/obj/file-entry";
 import { ToastState } from "@/obj/state/toast-state";
@@ -9,10 +9,11 @@ import ImagePreview from "../image-preview";
 import { compareTags, registKeyDownHandler, resolveFileSrc } from "../../func/u";
 import { ContextMenuState } from "@/obj/state/context-menu-state";
 import { FileGalleryContextMenu } from "./file-gallery-context-menu";
-import { FaCheck } from "react-icons/fa";
+import { FaCheck, FaCheckDouble } from "react-icons/fa";
 import { MdDelete, MdModeEdit } from "react-icons/md";
 import FileEditingDialog from "./file-editing-dialog";
 import { DialogState } from "@/obj/state/dialog-state";
+import { HiDotsVertical } from "react-icons/hi";
 
 export default function FileGallery({ children, entries = [], setEntries, setToastState, setDialogState }: {
     children: ReactNode,
@@ -52,7 +53,7 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
     };
     const getIconClass = (available: boolean) => `relative inline-flex items-center justify-center w-8 h-8 
         ${available ? 'text-blue-600' : "text-gray-400 after:content-[''] after:absolute after:w-full after:h-[2px] after:bg-current"}`;
-    const selectedEntries = entries.filter(e => e.selected);
+    const selectedEntries = entries.filter(e => e.selected), isAllSelected = selectedEntries.length === entries.length;
     const confirmDelete = () => {
         setDialogState(prev => ({
             ...prev,
@@ -80,18 +81,37 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
             isOpen: true
         }));
     };
+    const getActIcon = (act: "select" | "selectAll" | "edit" | "delete") => {
+        if (act === "select")
+            return <span className={getIconClass(selectionMode)}>
+                <FaCheck className="cursor-pointer text-2xl" onClick={() => setSelectionMode(!selectionMode)}></FaCheck>
+            </span>;
+        if (act === "selectAll")
+            return <span className={getIconClass(isAllSelected)}>
+                <FaCheckDouble className="cursor-pointer text-2xl" onClick={() => setEntries(prev => prev.map(e => { e.selected = !isAllSelected; return e; }))}></FaCheckDouble>
+            </span>;
+        if (act === "edit")
+            return <span className={getIconClass(selectedEntries.length > 0)}>
+                <MdModeEdit className="cursor-pointer text-2xl" onClick={() => setIsMetaEditDialogOpen(true)}></MdModeEdit>
+            </span>;
+        if (act === "delete")
+            return <span className={getIconClass(selectedEntries.length > 0)}>
+                <MdDelete className="cursor-pointer text-2xl" onClick={confirmDelete}></MdDelete>
+            </span>;
+    };
     return (<>
         <div className="sticky top-9 md:top-0 flex w-full p-2 gap-x-4 justify-center items-center bg-white">
             {children}
-            <span className={getIconClass(selectionMode)}>
-                <FaCheck className="cursor-pointer text-2xl" onClick={() => setSelectionMode(!selectionMode)}></FaCheck>
-            </span>
-            <span className={getIconClass(selectedEntries.length > 0)}>
-                <MdModeEdit className="cursor-pointer text-2xl" onClick={() => setIsMetaEditDialogOpen(true)}></MdModeEdit>
-            </span>
-            <span className={getIconClass(selectedEntries.length > 0)}>
-                <MdDelete className="cursor-pointer text-2xl" onClick={confirmDelete}></MdDelete>
-            </span>
+            <Dropdown value={-1} className="md:hidden" renderTrigger={() =>
+                (<HiDotsVertical className="cursor-pointer text-2xl text-blue-600 md:hidden"></HiDotsVertical>)}>
+                <DropdownItem>{getActIcon("select")}</DropdownItem>
+                <DropdownItem>{getActIcon("selectAll")}</DropdownItem>
+                <DropdownItem>{getActIcon("edit")}</DropdownItem>
+                <DropdownItem>{getActIcon("delete")}</DropdownItem>
+            </Dropdown>
+            <div className="hidden md:flex gap-x-4">
+                {getActIcon("select")}{getActIcon("selectAll")}{getActIcon("edit")}{getActIcon("delete")}
+            </div>
         </div>
         <div ref={ref} className="p-1 grid grid-cols-3 md:grid-cols-5 gap-1">{
             !entries ? <p>now loading...</p> :
