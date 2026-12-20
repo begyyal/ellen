@@ -10,14 +10,14 @@ import { sha256 } from "../func/u";
 import { ToastState } from "@/obj/state/toast-state";
 import FileGallery from "./gallery/file-gallery";
 import CommonDialog from "./common/common-dialog";
-import { DialogState } from "@/obj/state/dialog-state";
+import { d_DialogState, DialogState } from "@/obj/state/dialog-state";
 
 export default function ElnUploader({ entries, setEntries }: {
   entries: FileEntry[],
   setEntries: (entries: FileEntry[]) => void
 }): ReactNode {
   const [isUploading, setIsUploading] = useState(false);
-  const [dialogState, setDialogState] = useState<DialogState>({ isOpen: false, title: "", messages: "", confirmEnabled: false });
+  const [dialogState, setDialogState] = useState<DialogState>(d_DialogState);
   const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
   const onFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const entries: FileEntry[] = await Promise.all(Array.from(e.currentTarget.files ?? [])

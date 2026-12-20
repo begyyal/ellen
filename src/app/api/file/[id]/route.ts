@@ -1,4 +1,6 @@
+import { C_FileEntry, FileEntry } from '@/obj/file-entry';
 import { NextRequest, NextResponse } from 'next/server';
+import { UType } from 'xjs-common';
 import { UFile } from 'xjs-node';
 
 export async function GET(
@@ -17,6 +19,16 @@ export async function GET(
         elnc.error(e);
         return NextResponse.json({ error: 'file not found or inaccessible.' }, { status: 404 });
     }
+}
+export async function PUT(request: NextRequest): Promise<NextResponse> {
+    const entry: FileEntry = await request.json();
+    const invalid = UType.validate(entry, C_FileEntry);
+    if (invalid.length > 0) {
+        elnc.error("the request format is invalid.", invalid);
+        return NextResponse.json({ msg: "the request format is invalid." }, { status: 400 });
+    }
+    ellen.recordStorage.saveFileEntry(entry);
+    return new NextResponse(null, { status: 204 });
 }
 export async function DELETE(
     _request: NextRequest,

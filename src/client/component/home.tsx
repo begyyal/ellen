@@ -1,15 +1,16 @@
 "use client";
 
-import { Drawer, DrawerHeader, DrawerItems, Sidebar, SidebarItem, SidebarItemGroup, SidebarItems } from "flowbite-react";
+import { Drawer, DrawerHeader, DrawerItems, Sidebar } from "flowbite-react";
 import { ReactNode, useEffect, useState } from "react";
-import { CiImageOn, CiSearch } from "react-icons/ci";
 import ElnUploader from "@/client/component/eln-uploader";
 import { FileEntry } from "@/obj/file-entry";
 import { MdMenu } from "react-icons/md";
 import ElnSidebarItems from "./eln-sidebar-items";
 import { t_menuType } from "@/const/types";
+import ElnSummary from "./eln-summary";
+import ElnTagManager from "./eln-tag-manager";
 
-export default function Home({ children }: { children: ReactNode }): ReactNode {
+export default function Home(): ReactNode {
   const [isOpenDrawer, setIsOpenDrawer] = useState(false);
   const [view, setView] = useState<t_menuType>("summary");
   const [fileEntries, setFileEntries] = useState<FileEntry[]>([]);
@@ -21,6 +22,13 @@ export default function Home({ children }: { children: ReactNode }): ReactNode {
     mediaQuery.addEventListener("change", listener);
     return () => mediaQuery.removeEventListener("change", listener);
   }, []);
+  const getFeatureNode = () => {
+    if (view === "summary") return <ElnSummary />;
+    if (view === "upload") return <ElnUploader entries={fileEntries} setEntries={setFileEntries} />;
+    if (view === "tag") return <ElnTagManager />;
+    console.error(`"${view}" is an invalid menu type.`);
+    return <></>;
+  };
   return (<>
     <header className="sticky top-0 h-9 md:hidden flex bg-white justify-items center-items px-2">
       <MdMenu className="h-full text-3xl text-black" onClick={() => setIsOpenDrawer(true)}></MdMenu>
@@ -38,9 +46,7 @@ export default function Home({ children }: { children: ReactNode }): ReactNode {
         <ElnSidebarItems setView={setView} />
       </Sidebar>
       <div className="w-full items-center text-center">
-        {view === "summary" ? children : (
-          <ElnUploader entries={fileEntries} setEntries={setFileEntries} />
-        )}
+        {getFeatureNode()}
       </div>
     </div>
   </>);

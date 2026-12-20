@@ -1,4 +1,5 @@
 import { FileEntry } from "@/obj/file-entry";
+import { FileTag } from "@/obj/file-tag";
 import { MaybePromise } from "xjs-common";
 
 export function registKeyDownHandler(cb: (e: KeyboardEvent) => MaybePromise<void>, ref: HTMLElement): () => void {
@@ -10,6 +11,9 @@ export function registKeyDownHandler(cb: (e: KeyboardEvent) => MaybePromise<void
 }
 export function resolveFileSrc(entry: FileEntry): string {
     return entry.id > 0 ? `/api/file/${entry.id}` : URL.createObjectURL(entry.file!);
+}
+export function compareTags(a: FileTag, b: FileTag): number {
+    return a.type ? b.type ? a.type.sortOrder - b.type.sortOrder : -1 : 1;
 }
 export function sha256(arrayBuffer: ArrayBuffer): string {
     const K = [

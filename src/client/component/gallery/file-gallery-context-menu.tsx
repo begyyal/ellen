@@ -11,6 +11,7 @@ import { ListGroup, ListGroupItem } from "flowbite-react";
 import { UArray } from "xjs-common";
 import { s_halls } from "@/client/const/halls";
 import FileEditingDialog from "./file-editing-dialog";
+import { FileTag } from "@/obj/file-tag";
 
 export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, clickedEntry }: {
     state: ContextMenuState,
@@ -32,7 +33,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
     const selectedEntries = entries.filter(e => e.selected);
     const noSelection = selectedEntries.length === 0;
     const isSummary = (noSelection ? clickedEntry : selectedEntries[0]).id > 0;
-    const conformDelete = () => {
+    const confirmDelete = () => {
         setDialogState(prev => ({
             ...prev,
             title: "Confirmation",
@@ -58,14 +59,15 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
             isOpen: true
         }));
     };
-    const saveEntries = async ({ addingTags, removingTags }: { addingTags: string[], removingTags: string[] }) => {
+    const saveEntries = async ({ addingTags, removingTags }: { addingTags: FileTag[], removingTags: FileTag[] }) => {
         if (addingTags.length === 0 && removingTags.length === 0) return;
         const failedIds: number[] = [], selectedIds = selectedEntries.map(e => e.id);
+        const _removingTagKeys = removingTags.map(t => t.key);
         for (const entry of selectedEntries) {
             entry.tags ??= [];
             entry.tags.push(...addingTags);
-            entry.tags = UArray.distinct(entry.tags).filter(t => !removingTags.includes(t));
-            if (isSummary) await RequestHelper.put("file/meta", JSON.stringify(entry)).catch(e => {
+            entry.tags = UArray.distinct(entry.tags, { k: "key" }).filter(t => !_removingTagKeys.includes(t.key));
+            if (isSummary) await RequestHelper.put(`file/${entry.id}`, JSON.stringify(entry)).catch(e => {
                 console.error(e);
                 failedIds.push(entry.id);
             });
@@ -115,7 +117,7 @@ export function FileGalleryContextMenu({ state, setIsOpen, entries, setEntries, 
                 {isSummary &&
                     <ListGroupItem onClick={() => {
                         setIsOpen(false);
-                        conformDelete();
+                        confirmDelete();
                     }}>Delete</ListGroupItem>}
             </ListGroup>
         </div>
