@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { joinPath, UFile } from "xjs-node";
 import { FileEntry } from "@/obj/file-entry";
-import { Array2, IdName } from "xjs-common";
+import { Array2, IdName, UArray } from "xjs-common";
 import { FileTag } from "@/obj/file-tag";
 import { TagType } from "@/obj/tag-type";
 import { genTagKey } from "@/func/u";
@@ -28,11 +28,11 @@ export class RecordStorage {
     }
     insertFiles(entries: FileEntry[]): FileEntry[] {
         if (entries.length === 0) return [];
-        const q = `insert into files(name, hash, type, creationTime, updateTime) values${entries.map(_ => "(?, ?, ?, ?, ?)").join(",")} returning id,name;`;
+        const q = `insert into files(name, hash, type, creationTime, updateTime) values${entries.map(_ => "(?, ?, ?, ?, ?)").join(",")} returning id,name,hash;`;
         const stmt = this._db.prepare(q);
-        const results = stmt.all(...entries.flatMap(e => [e.name, e.hash, e.type, e.creationTime!, e.updateTime!])) as IdName[];
-        const name2id = Array2.map(results, e => e.name, { accumulate: false });
-        entries.forEach(e => e.id = name2id.get(e.name)?.id!);
+        const results = stmt.all(...entries.flatMap(e => [e.name, e.hash, e.type, e.creationTime!, e.updateTime!])) as (IdName & { hash: string })[];
+        const hash2id = Array2.map(results, e => e.hash, { accumulate: false });
+        entries.forEach(e => e.id = hash2id.get(e.hash)?.id!);
         return entries;
     }
     selectFiles({ ids = [] }: { ids: number[] }): Omit<FileEntry, "tags">[] {
@@ -93,10 +93,10 @@ export class RecordStorage {
                 where id = ${entry.id};`;
             this._db.exec(q);
             if (entry.tags && entry.tags.length > 0) {
-                entry.tags = this.insertTags(entry.tags).concat(entry.tags).filter(t => t.id > 0);
+                entry.tags = UArray.distinct(this.insertTags(entry.tags).concat(entry.tags).filter(t => t.id > 0), { k: "id" });
                 q = `delete from file2tag where file_id = ${entry.id};`
                 this._db.exec(q);
-                q = `insert into file2tag (file_id, tag_id) values${entry.tags.map(t => `(${entry.id},${t.id})`).join(",")};`
+                q = `insert into file2tag (file_id, tag_id) values${entry.tags.map(t => `(${entry.id},${t.id})`).join(",")};`;
                 this._db.exec(q);
             }
             this.deleteUnusedTags();
@@ -112,7 +112,7 @@ export class RecordStorage {
     }
     insertTags(tags: FileTag[]): FileTag[] {
         const _tags = tags.filter(t => !(t.id > 0));
-        if (_tags.length === 0) return [];
+        if (_tags.length === 0) return tags;
         return this._db.prepare(`
             insert into tags(name,type_id) values${_tags.map(_ => "(?,?)").join(",")} 
             on conflict(name,type_id) do update set name = name

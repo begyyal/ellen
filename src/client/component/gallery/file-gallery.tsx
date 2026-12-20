@@ -4,20 +4,22 @@ import { Dispatch, ReactNode, SetStateAction, useEffect, useRef, useState } from
 import { Badge } from "flowbite-react";
 import { RequestHelper } from "../../func/request-helper";
 import { FileEntry } from "@/obj/file-entry";
-import FileEditingDialog from "./file-editing-dialog";
 import { ToastState } from "@/obj/state/toast-state";
 import ImagePreview from "../image-preview";
 import { compareTags, registKeyDownHandler, resolveFileSrc } from "../../func/u";
 import { ContextMenuState } from "@/obj/state/context-menu-state";
 import { FileGalleryContextMenu } from "./file-gallery-context-menu";
-import { s_halls } from "@/client/const/halls";
 import { FaCheck } from "react-icons/fa";
+import { MdDelete, MdModeEdit } from "react-icons/md";
+import FileEditingDialog from "./file-editing-dialog";
+import { DialogState } from "@/obj/state/dialog-state";
 
-export default function FileGallery({ children, entries = [], setEntries, setToastState }: {
+export default function FileGallery({ children, entries = [], setEntries, setToastState, setDialogState }: {
     children: ReactNode,
     entries?: FileEntry[],
-    setEntries: (entries: FileEntry[]) => void,
-    setToastState: Dispatch<SetStateAction<ToastState>>
+    setEntries: Dispatch<SetStateAction<FileEntry[]>>,
+    setToastState: Dispatch<SetStateAction<ToastState>>,
+    setDialogState: Dispatch<SetStateAction<DialogState>>
 }): ReactNode {
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -34,23 +36,7 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
     const [isImagePreviesOpen, setIsImagePreviewOpen] = useState(false);
     const [selectionMode, setSelectionMode] = useState(false);
     const [contextMenuState, setContextMenuState] = useState<ContextMenuState & { clickedEntry?: FileEntry }>({ isOpen: false });
-    const setEntry = (entry: FileEntry) =>
-        setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
-    const saveEntry = () => {
-        const _entry = focusedEntry!;
-        if (_entry.id > 0) {
-            RequestHelper.put(`file/${_entry.id}`, JSON.stringify(_entry))
-                .then(() => {
-                    setEntries(entries.map(e => e.id === _entry.id ? _entry : e));
-                    s_halls.tagsChangingHall.speak();
-                }).catch(() => setToastState(prev => ({
-                    ...prev,
-                    type: "failure",
-                    message: "failed to save the metadata of the file.",
-                    isOpen: true
-                })));
-        } else setEntry(_entry);
-    };
+    const setEntry = (entry: FileEntry) => setEntries(entries.map(e => e.hash === entry.hash ? entry : e));
     const clickOnEntry = (event: React.MouseEvent<HTMLImageElement, MouseEvent>, e: FileEntry) => {
         if (selectionMode || event.ctrlKey || event.metaKey) {
             e.selected = !e.selected;
@@ -64,17 +50,47 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
         e.preventDefault();
         setContextMenuState({ isOpen: true, positionX: e.clientX, positionY: e.clientY, clickedEntry: entry });
     };
+    const getIconClass = (available: boolean) => `relative inline-flex items-center justify-center w-8 h-8 
+        ${available ? 'text-blue-600' : "text-gray-400 after:content-[''] after:absolute after:w-full after:h-[2px] after:bg-current"}`;
+    const selectedEntries = entries.filter(e => e.selected);
+    const confirmDelete = () => {
+        setDialogState(prev => ({
+            ...prev,
+            title: "Confirmation",
+            messages: [`${selectedEntries.length} entries have been selected.`, "is it okay to delete these entries?"],
+            isOpen: true,
+            confirmEnabled: true,
+            cbConfirmOk: del
+        }));
+    };
+    const del = async () => {
+        if (selectedEntries.length === 0) return;
+        const failedIds: number[] = [];
+        const targetIds = selectedEntries.map(e => e.id);
+        if (selectedEntries[0].id > 0) for (const entry of selectedEntries)
+            await RequestHelper.del(`/file/${entry.id}`).catch(e => {
+                console.error(e);
+                failedIds.push(entry.id);
+            });
+        setEntries(entries.filter(e => !targetIds.includes(e.id) || failedIds.includes(e.id)));
+        if (failedIds.length > 0) setToastState(prev => ({
+            ...prev,
+            type: "failure",
+            message: `${failedIds.length} files were failed to delete.`,
+            isOpen: true
+        }));
+    };
     return (<>
-        <div className="sticky top-9 md:top-0 flex w-full p-2 gap-x-6 justify-center items-center bg-white">
+        <div className="sticky top-9 md:top-0 flex w-full p-2 gap-x-4 justify-center items-center bg-white">
             {children}
-            <span
-                className={`relative inline-flex items-center justify-center w-8 h-8 ${selectionMode
-                    ? 'text-blue-600'
-                    : "text-gray-400 after:content-[''] after:absolute after:w-full after:h-[2px] after:bg-current"
-                    }`}>
-                <FaCheck
-                    className="cursor-pointer text-2xl"
-                    onClick={() => setSelectionMode(!selectionMode)}></FaCheck>
+            <span className={getIconClass(selectionMode)}>
+                <FaCheck className="cursor-pointer text-2xl" onClick={() => setSelectionMode(!selectionMode)}></FaCheck>
+            </span>
+            <span className={getIconClass(selectedEntries.length > 0)}>
+                <MdModeEdit className="cursor-pointer text-2xl" onClick={() => setIsMetaEditDialogOpen(true)}></MdModeEdit>
+            </span>
+            <span className={getIconClass(selectedEntries.length > 0)}>
+                <MdDelete className="cursor-pointer text-2xl" onClick={confirmDelete}></MdDelete>
             </span>
         </div>
         <div ref={ref} className="p-1 grid grid-cols-3 md:grid-cols-5 gap-1">{
@@ -99,12 +115,6 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
                     </div>
                 </div>))
         }</div>
-        <FileEditingDialog
-            isOpen={isMetaEditDialogOpen}
-            setIsOpen={setIsMetaEditDialogOpen}
-            target={focusedEntry}
-            setTarget={setEntry}
-            onClose={saveEntry} />
         <ImagePreview
             isOpen={isImagePreviesOpen}
             setIsOpen={setIsImagePreviewOpen}
@@ -114,6 +124,14 @@ export default function FileGallery({ children, entries = [], setEntries, setToa
             setIsOpen={v => setContextMenuState(prev => ({ ...prev, isOpen: v }))}
             entries={entries}
             setEntries={setEntries}
+            setToastState={setToastState}
             clickedEntry={contextMenuState.clickedEntry!} />
+        <FileEditingDialog
+            isOpen={isMetaEditDialogOpen}
+            setIsOpen={setIsMetaEditDialogOpen}
+            target={selectedEntries}
+            setEntry={setEntry}
+            setEntries={setEntries}
+            setToastState={setToastState} />
     </>);
 }

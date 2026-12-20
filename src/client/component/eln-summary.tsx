@@ -12,13 +12,15 @@ import { ToastState } from "@/obj/state/toast-state";
 import { LuSlidersHorizontal } from "react-icons/lu";
 import CommonDialog from "./common/common-dialog";
 import { FileTag } from "@/obj/file-tag";
+import { d_DialogState, DialogState } from "@/obj/state/dialog-state";
 
 export default function ElnSummary(): ReactNode {
     const [selectedTags, setSelectedTags] = useState<FileTag[]>([]);
     const [tagSelectorDisabled, setTagSelectorDisabled] = useState<boolean>(false);
     const [noTags, setNoTags] = useState<boolean>(false);
     const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
-    const [entries, setEntries] = useState<FileEntry[]>();
+    const [dialogState, setDialogState] = useState<DialogState>(d_DialogState);
+    const [entries, setEntries] = useState<FileEntry[]>([]);
     const [isNarrow, setIsNarrow] = useState<boolean>(false);
     const [isOpenConditionDialog, setIsOpenConditionDialog] = useState<boolean>(false);
     const search = async (tagIds?: number[]) => {
@@ -34,7 +36,11 @@ export default function ElnSummary(): ReactNode {
         return () => mediaQuery.removeEventListener("change", listener);
     }, []);
     return (<>
-        <FileGallery entries={entries} setEntries={setEntries} setToastState={setToastState}>
+        <FileGallery
+            entries={entries}
+            setEntries={setEntries}
+            setToastState={setToastState}
+            setDialogState={setDialogState}>
             <div className="flex gap-x-3 justify-center items-center">
                 {isNarrow
                     ? <LuSlidersHorizontal
@@ -76,5 +82,11 @@ export default function ElnSummary(): ReactNode {
                 disable={tagSelectorDisabled}
                 search={search} />
         </CommonDialog>
+        <CommonDialog
+            isOpen={dialogState.isOpen}
+            setIsOpen={v => setDialogState(prev => ({ ...prev, isOpen: v }))}
+            title={dialogState.title}
+            messages={dialogState.messages}
+            cbConfirmOk={dialogState.confirmEnabled ? dialogState.cbConfirmOk : undefined} />
     </>);
 }

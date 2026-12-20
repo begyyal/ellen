@@ -2,7 +2,7 @@
 
 import { FileEntry } from "@/obj/file-entry";
 import { Button } from "flowbite-react";
-import { ChangeEvent, ReactNode, useState } from "react";
+import { ChangeEvent, Dispatch, ReactNode, SetStateAction, useState } from "react";
 import { Array2, UArray } from "xjs-common";
 import { CommonToast } from "./common/common-toast";
 import { RequestHelper } from "../func/request-helper";
@@ -14,7 +14,7 @@ import { d_DialogState, DialogState } from "@/obj/state/dialog-state";
 
 export default function ElnUploader({ entries, setEntries }: {
   entries: FileEntry[],
-  setEntries: (entries: FileEntry[]) => void
+  setEntries: Dispatch<SetStateAction<FileEntry[]>>,
 }): ReactNode {
   const [isUploading, setIsUploading] = useState(false);
   const [dialogState, setDialogState] = useState<DialogState>(d_DialogState);
@@ -99,7 +99,11 @@ export default function ElnUploader({ entries, setEntries }: {
     }
   };
   return (<>
-    <FileGallery entries={entries} setEntries={setEntries} setToastState={setToastState}>
+    <FileGallery
+      entries={entries}
+      setEntries={setEntries}
+      setToastState={setToastState}
+      setDialogState={setDialogState}>
       <div className="flex justify-center gap-x-2">
         <div className="hidden md:block">
           <label
