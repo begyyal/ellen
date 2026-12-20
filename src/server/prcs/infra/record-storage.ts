@@ -114,9 +114,9 @@ export class RecordStorage {
         if (_tags.length === 0) return [];
         return this._db.prepare(`
             insert into tags(name,type_id) values${_tags.map(_ => "(?,?)").join(",")} 
-            on conflict(name,type_id) do update set name = ?
+            on conflict(name,type_id) do update set name = name
             returning *;`)
-            .all(..._tags.flatMap(t => [t.name, t.type?.id ?? null]), ...tags.map(t => t.name)) as any as FileTag[];
+            .all(..._tags.flatMap(t => [t.name, t.type?.id ?? null])) as any as FileTag[];
     }
     selectTags({ typeId, prefix }: { typeId?: number, prefix?: string } = {}): FileTag[] {
         const whereConds = [typeId ? `type_id = ${typeId}` : "type_id is null"];
