@@ -99,6 +99,7 @@ export class RecordStorage {
                 q = `insert into file2tag (file_id, tag_id) values${entry.tags.map(t => `(${entry.id},${t.id})`).join(",")};`
                 this._db.exec(q);
             }
+            this.deleteUnusedTags();
             this.commit();
         } catch (e) {
             this.rollback();
