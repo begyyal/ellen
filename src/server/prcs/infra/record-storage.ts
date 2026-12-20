@@ -61,7 +61,15 @@ export class RecordStorage {
             ? `t.id is null`
             : `f.id in (select file_id from file2tag where ${this.generateWhereIn("tag_id", tagIds)})`}`;
         const q = `
-            select f.*, json_group_array(json_object('name',t.name,'id',t.id,'type',json_object('id',tt.id,'name',tt.name,'color',tt.color))) as tags
+            select f.*,json_group_array(
+                json_object(
+                    'name',t.name,
+                    'id',t.id,
+                    'type',json_object(
+                        'id',tt.id,
+                        'name',tt.name,
+                        'color',tt.color,
+                        'sortOrder',tt.sort_order))) as tags
             from files as f 
             left join file2tag as ft on f.id = ft.file_id 
             left join tags as t on t.id = ft.tag_id
@@ -115,7 +123,7 @@ export class RecordStorage {
         if (prefix) whereConds.push(`t.name like '${prefix}%'`);
         const qWhere = whereConds.length === 0 ? "" : `where ${whereConds.join(" and ")}`;
         return this._db.prepare(`
-            select t.id,t.name,json_object('id',tt.id,'name',tt.name,'color',tt.color) as type
+            select t.id,t.name,json_object('id',tt.id,'name',tt.name,'color',tt.color,'sortOrder',tt.sort_order) as type
             from tags as t 
             left join tag_types as tt on type_id = tt.id 
             ${qWhere};`).all().map(r => normalizeTagType({ ...r, type: JSON.parse(r.type as string) } as FileTag));
@@ -129,7 +137,15 @@ export class RecordStorage {
         this._db.prepare(`insert into file2tag(file_id, tag_id) values${rels.map(_ => "(?,?)").join(",")};`).run(...rels.flatMap(r => [r.fileId, r.tagId]));
     }
     selectTagTypes(): TagType[] {
-        return this._db.prepare("select * from tag_types;").all() as any as TagType[];
+        return this._db.prepare("select *,sort_order as sortOrder from tag_types;").all() as any as TagType[];
+    }
+    updateTagType(tt: TagType): void {
+        const q = `update tag_types
+            set name = '${tt.name}',
+                color = '${tt.color}',
+                sort_order = ${tt.sortOrder}
+            where id = ${tt.id};`;
+        this._db.exec(q);
     }
     deleteTagTypes(ids: number[] = []): void {
         if (ids.length === 0) return;

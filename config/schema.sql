@@ -17,7 +17,8 @@ create table tags (
 create table tag_types (
     id integer primary key autoincrement,
     name text not null unique,
-    color text not null
+    color text not null,
+    sort_order number not null
 );
 create table file2tag (
     file_id integer not null,

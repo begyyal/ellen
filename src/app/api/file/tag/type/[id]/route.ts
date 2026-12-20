@@ -1,5 +1,17 @@
+import { C_TagType, TagType } from "@/obj/tag-type";
 import { NextRequest, NextResponse } from "next/server";
+import { UType } from "xjs-common";
 
+export async function PUT(request: NextRequest): Promise<NextResponse> {
+    const tt: TagType = await request.json();
+    const invalid = UType.validate(tt, C_TagType);
+    if (invalid.length > 0) {
+        elnc.error("the request format is invalid.", invalid);
+        return NextResponse.json({ msg: "the request format is invalid." }, { status: 400 });
+    }
+    ellen.recordStorage.updateTagType(tt);
+    return new NextResponse(null, { status: 204 });
+}
 export async function DELETE(
     _request: NextRequest,
     { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {

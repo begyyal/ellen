@@ -9,6 +9,7 @@ import { RequestHelper } from "../func/request-helper";
 import { FileTag } from "@/obj/file-tag";
 import { TagType } from "@/obj/tag-type";
 import { genTagKey } from "@/func/u";
+import { compareTags } from "../func/u";
 
 export default function TagSelector({ disable, selectOnly, selectedTags, setSelectedTags, search, dispOneRow, label }: {
     disable?: boolean,
@@ -110,7 +111,7 @@ export default function TagSelector({ disable, selectOnly, selectedTags, setSele
                 </div>
             </div>
             <div className="flex gap-2 items-center">
-                {selectedTags.map(t => (<Badge
+                {selectedTags.sort(compareTags).map(t => (<Badge
                     onClick={() => {
                         if (disable) return;
                         setSelectedTags(selectedTags.filter(t2 => t2 != t));

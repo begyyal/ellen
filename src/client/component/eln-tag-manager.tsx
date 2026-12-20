@@ -1,21 +1,22 @@
 "use client";
 
-import { badgeTheme, Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow, TextInput } from "flowbite-react";
+import { badgeTheme, Button, Table, TableBody, TableCell, TableHead, TableHeadCell, TableRow, TextInput } from "flowbite-react";
 import { ReactNode, useEffect, useState } from "react";
 import { VscAdd } from "react-icons/vsc";
 import { RequestHelper } from "../func/request-helper";
 import { TiDelete } from "react-icons/ti";
 import { CommonToast } from "./common/common-toast";
 import { ToastState } from "@/obj/state/toast-state";
-import { IdName } from "xjs-common";
+import { IdName, UString } from "xjs-common";
 import CommonDialog from "./common/common-dialog";
 import { d_DialogState, DialogState } from "@/obj/state/dialog-state";
 import { TagType } from "@/obj/tag-type";
 import { s_tagThemes } from "../const/config";
 
+type FormTagType = TagType & { formColor_name?: string, formColor_sort?: string, edited?: boolean };
 export default function ElnTagManager(): ReactNode {
     const [typeOnInput, setTypeOnInput] = useState("");
-    const [types, setTypes] = useState<TagType[]>([]);
+    const [types, setTypes] = useState<FormTagType[]>([]);
     const [toastState, setToastState] = useState<ToastState>({ isOpen: false, message: "", type: "success" });
     const [dialogState, setDialogState] = useState<DialogState>(d_DialogState);
     useEffect(() => {
@@ -70,9 +71,45 @@ export default function ElnTagManager(): ReactNode {
     const keyDownOnInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "Enter" && typeOnInput) addTagType();
     };
+    const setType = (t: TagType) => setTypes(prev => prev.map(t2 => t2.id === t.id ? t : t2));
+    const setTypeName = (t: FormTagType, v: string) => {
+        t.edited = true;
+        t.name = v;
+        if (v && types.filter(t => UString.eq(v, t.name)).length <= 1) t.formColor_name = undefined;
+        else t.formColor_name = "failure";
+        setType(t);
+    };
+    const setTypeSort = (t: FormTagType, v: number) => {
+        t.edited = true;
+        t.sortOrder = v;
+        if (v && !Number.isNaN(v)) t.formColor_sort = undefined;
+        else t.formColor_sort = "failure";
+        setType(t);
+    };
+    const saveTypes = async () => {
+        const failedIds = [];
+        for (const tt of types.filter(t => t.edited))
+            await RequestHelper.put(`file/tag/type/${tt.id}`, JSON.stringify(tt))
+                .catch(e => {
+                    console.error(e);
+                    failedIds.push(tt.id);
+                });
+        if (failedIds.length === 0) setToastState(prev => ({
+            ...prev,
+            isOpen: true,
+            type: "success",
+            message: "it succeeded to save forms of the tag types."
+        }))
+        else setToastState(prev => ({
+            ...prev,
+            isOpen: true,
+            type: "failure",
+            message: `${failedIds.length} tag types failed to be saved.`
+        }));
+    };
     return (<>
         <div className="p-5">
-            <div className="grid gap-y-3">
+            <div className="grid gap-y-3 w-80">
                 <div className="text-left text-2xl">Types</div>
                 <div className="flex gap-x-4 items-center">
                     <TextInput
@@ -82,16 +119,28 @@ export default function ElnTagManager(): ReactNode {
                         onKeyDown={keyDownOnInput}>
                     </TextInput>
                     <VscAdd className="text-3xl cursor-pointer" onClick={addTagType} />
+                    <Button onClick={saveTypes} disabled={types.some(tt => tt.formColor_name || tt.formColor_sort)}>Save</Button>
                 </div>
-                <Table className="w-64">
+                <Table className="w-80">
                     <TableHead>
                         <TableRow>
                             <TableHeadCell>Name</TableHeadCell>
+                            <TableHeadCell>Sort</TableHeadCell>
                         </TableRow>
                     </TableHead>
-                    <TableBody>{types.map(t =>
+                    <TableBody>{types.sort((a, b) => a.sortOrder - b.sortOrder).map(t =>
                     (<TableRow key={t.id} className={badgeTheme.root.color[t.color]}>
-                        <TableCell className="w-48">{t.name}</TableCell>
+                        <TableCell className="w-48 p-2">
+                            <TextInput
+                                value={t.name}
+                                color={t.formColor_name}
+                                onChange={e => setTypeName(t, e.target.value.trim())} /></TableCell>
+                        <TableCell className="w-16 p-2">
+                            <TextInput
+                                type="number"
+                                value={t.sortOrder}
+                                color={t.formColor_sort}
+                                onChange={e => setTypeSort(t, Number(e.target.value))} /></TableCell>
                         <TableCell className="w-16">
                             <TiDelete
                                 className="cursor-pointer text-2xl"
