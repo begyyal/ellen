@@ -59,7 +59,7 @@ export class RecordStorage {
         let qWhere = "";
         if (!selectAll) qWhere = `where ${noTags
             ? `t.id is null`
-            : `f.id in (select file_id from file2tag where ${this.generateWhereIn("tag_id", tagIds)})`}`;
+            : tagIds.map(t => `f.id in (select file_id from file2tag where tag_id = ${t})`).join(" and ")}`;
         const q = `
             select f.*,json_group_array(
                 json_object(
@@ -75,11 +75,10 @@ export class RecordStorage {
             left join tags as t on t.id = ft.tag_id
             left join tag_types as tt on t.type_id = tt.id
             ${qWhere} group by f.id;`;
-        return this._db.prepare(q).all(...(noTags ? [] : tagIds))
-            .map(r => ({
-                ...r,
-                tags: (JSON.parse(r.tags as string) as FileTag[])?.filter(t => t.id)?.map(normalizeTagType)?.sort((a, b) => b.id - a.id)
-            })) as FileEntry[];
+        return this._db.prepare(q).all().map(r => ({
+            ...r,
+            tags: (JSON.parse(r.tags as string) as FileTag[])?.filter(t => t.id)?.map(normalizeTagType)?.sort((a, b) => b.id - a.id)
+        })) as FileEntry[];
     }
     saveFileEntry(entry: FileEntry): void {
         this.beggin();
